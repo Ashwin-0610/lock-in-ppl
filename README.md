@@ -1,0 +1,76 @@
+# Lock in ppl
+
+Private study tracking and competition for a group of friends: reliable timers, manual logging, activity segments, friends/groups, leaderboards (hours + consistency), statistics and live shared study rooms.
+
+**Stack:** Next.js 14 (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, Auth, Realtime) · Vercel. No other services. The Supabase **service-role key is never used**.
+
+## How it works (short)
+- All timer logic lives in Postgres functions (`supabase/migrations/0002_functions.sql`). Start/pause/resume/switch/finish stamp **server time**; the browser clock is never trusted. The page only displays `server elapsed + monotonic time since the last fetch` and re-syncs on focus/visibility/every 60 s.
+- Each activity is a row in `session_segments`; pausing closes the open segment, so paused time is never counted. An exclusion constraint makes overlapping segments for one user impossible; a unique index allows one unfinished session per user.
+- Open segments are capped at 12 h so a forgotten timer cannot credit days. Manual records: ≥1 min, ≤16 h, not in the future, not older than 2 years.
+- Clients only have `SELECT` (through Row Level Security). Every write goes through validated `SECURITY DEFINER` functions. No public user directory.
+- Rooms: shared room clock = `group_rooms.started_at/ended_at`; individual credit = the user's own segments for sessions linked to the room (no double counting). Updates arrive via Supabase Realtime (+15 s polling fallback).
+- **Consistency score** (0–100): over the last 30 local days (fewer for new accounts) each day earns 1 point for studying ≥ min(15 min, daily goal) and 1 more for reaching the daily goal; today counts only if it earns a point. Score = 100 × points ÷ (2 × days counted); ties → current streak. Uses your *current* daily goal.
+- Daily/weekly hour windows use the viewer's timezone (weeks start Monday); all-time never resets. Timezone auto-syncs from the device unless you pick one in Settings.
+- Friends connect via a personal friend link (opening it connects both people). Groups and rooms join through unguessable invite links; group owners can reset the link.
+
+## Deploy (about 15 minutes)
+
+### 1. Supabase (you must do this)
+1. Create a free project at <https://supabase.com>.
+2. **SQL Editor → New query**, paste the whole of `supabase/setup.sql`, **Run**. (Or use the CLI: `supabase db push` with the files in `supabase/migrations/`.)
+3. **Project Settings → API**: copy the *Project URL* and the *anon public* key.
+4. Optional, simplest sign-up: **Authentication → Providers → Email → turn off “Confirm email”**. Leave it on if you want email verification (users then click a link first).
+5. Realtime: the migration adds `room_participants` and `group_rooms` to the `supabase_realtime` publication. Check under **Database → Replication** that both are enabled.
+
+### 2. GitHub
+Create an empty repository, then from this folder:
+```bash
+git init && git add . && git commit -m "Lock in ppl"
+git branch -M main && git remote add origin https://github.com/YOU/lock-in-ppl.git && git push -u origin main
+```
+
+### 3. Vercel
+1. <https://vercel.com> → **Add New → Project** → import the GitHub repo (framework is auto-detected as Next.js).
+2. **Environment Variables**: add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see `.env.example`).
+3. **Deploy**. You get `https://<name>.vercel.app`.
+
+### 4. Tell Supabase your site URL (required for login redirects)
+**Authentication → URL Configuration**: *Site URL* = your Vercel URL; add `https://<name>.vercel.app/**` (and `http://localhost:3000/**` for local dev) to *Redirect URLs*.
+
+### 5. Google sign-in (optional but recommended)
+1. <https://console.cloud.google.com> → create a project → **APIs & Services → OAuth consent screen** (External, add your email) → **Credentials → Create credentials → OAuth client ID → Web application**.
+2. *Authorized redirect URI*: `https://<PROJECT-REF>.supabase.co/auth/v1/callback` (shown on Supabase **Authentication → Providers → Google**).
+3. Copy the Client ID and Client secret into that Supabase Google provider page, enable it, save.
+
+A custom domain is optional: add it in Vercel → Domains, then update the Supabase Site/Redirect URLs.
+
+## Local development (optional)
+```bash
+cp .env.example .env.local   # fill in the two values
+npm install && npm run dev
+```
+
+## Checks
+```bash
+npm run typecheck && npm run lint && npm test && npm run build
+npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-away cluster, no Supabase required
+```
+`test:db` applies all migrations to a scratch database and runs ~96 behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, RLS/privileges).
+
+## Troubleshooting
+| Symptom | Fix |
+|---|---|
+| Redirected back to /login after Google/email link | Site URL / Redirect URLs not set in Supabase (step 4). |
+| “Invalid API key” / blank data | Env vars missing or wrong in Vercel; redeploy after changing them. |
+| “Database error saving new user” | Migration not (fully) run — re-run `supabase/setup.sql` on a fresh project. |
+| Google: `redirect_uri_mismatch` | The Google redirect URI must be exactly the Supabase callback URL from step 5. |
+| Sign-up says “check your inbox” but nothing arrives | Free Supabase email is rate limited; disable “Confirm email” (step 1.4) or configure SMTP. |
+| Room doesn't update instantly | Realtime not enabled for the two tables; the page still refreshes every 15 s. |
+| `permission denied` errors | Migration `0003_grants.sql` not applied. |
+
+## Known limitations
+- Friend connections are instant via the personal link (no request/accept step); treat the link like a key. Removing a friend is one-sided-visible but removes the connection for both.
+- Avatars are URLs (Google photo is imported automatically); no file uploads.
+- PWA-ready (manifest + icon, installable); no offline mode or service worker.
+- Groups have no member-removal tool; reset the invite link and recreate if needed.
