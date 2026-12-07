@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/login", "/auth", "/manifest.webmanifest", "/icon.svg"];
+const PUBLIC = ["/login", "/privacy", "/terms", "/auth", "/manifest.webmanifest", "/icon.svg"];
 
 /** Refreshes the auth session cookie and redirects unauthenticated visitors to /login. */
 export async function updateSession(request: NextRequest) {

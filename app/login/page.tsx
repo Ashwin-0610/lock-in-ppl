@@ -69,6 +69,7 @@ export default function LoginPage() {
         {mode === "signin" ? (<><button className="hover:text-ink" onClick={() => { setMode("signup"); setError(null); setInfo(null); }}>Create an account</button><button className="hover:text-ink" onClick={() => { setMode("forgot"); setError(null); setInfo(null); }}>Forgot password?</button></>)
           : <button className="hover:text-ink" onClick={() => { setMode("signin"); setError(null); setInfo(null); }}>Back to sign in</button>}
       </div>
+      <p className="mt-8 text-center text-xs text-mute"><a href="/privacy" className="underline">Privacy policy</a> · <a href="/terms" className="underline">Terms</a></p>
     </main>
   );
 }
