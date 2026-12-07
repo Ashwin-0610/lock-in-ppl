@@ -26,6 +26,7 @@ export default function ProfilePage() {
         <Avatar name={p.display_name} url={p.avatar_url} size={64} />
         <div><h1 className="text-2xl font-semibold tracking-tight">{p.display_name}</h1><p className="mt-1 flex items-center gap-2 text-sm text-mute"><Badge tone={p.relation === "self" ? "accent" : "neutral"}>{REL[p.relation]}</Badge>Joined {new Date(p.joined).toLocaleDateString()}</p></div>
         {p.relation === "self" && <div className="ml-auto"><LinkButton href="/settings">Edit profile</LinkButton></div>}
+        {p.relation === "friend" && <div className="ml-auto"><LinkButton href={`/messages?with=${p.id}`}>Message</LinkButton></div>}
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

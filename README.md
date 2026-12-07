@@ -20,8 +20,15 @@ Private study tracking and competition for a group of friends: reliable timers, 
 - **Room chat** (from the `chatroom` project, ported): text chat per room, stored in `room_messages`, visible only to room members, pushed over Realtime, rate-limited (8 msgs / 10 s). Read-only once a room ends.
 - **Room voice**: audio-only WebRTC mesh. Signalling uses a *private* Realtime channel `voice:<room id>` that RLS limits to room members. Mute, deafen and speaking indicators. Works for a handful of people; for strict networks add optional Cloudflare TURN (`CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` in Vercel, server-side only).
 - **Study meet**: the room host creates a Google Meet link with *their own* Google account (one click) or pastes one. Everyone in the room sees "Join Google Meet".
+- **Mini window** (sidebar button, desktop): a small always-on-screen panel with your timer, today's total, pause/resume/finish and live room status. Chrome/Edge use a true always-on-top Picture-in-Picture window; Firefox/Safari open a normal pop-up (right-click its title bar → “Always on top” / “Keep above others”).
 - **Profiles** (`/u/<id>`): hours (today/week/all-time), streak, consistency, 14-day chart and friends list for you, friends, friends of friends and group mates. Totals only. Each person can restrict this to friends only in Settings.
 - Not ported from the Flask app: whispers, push-to-talk, per-person volume sliders, retro theme/backgrounds (Flask/Socket.IO cannot run on Vercel; the features above run on Supabase Realtime instead).
+
+## Added in v3: whispers, direct messages, mini window
+**Already deployed?** Run `supabase/migrations/0005_messaging.sql` in the Supabase SQL editor (after 0004), then push the new code.
+- **Whisper** in a room: `/w name message` or `/w "Full Name" message`, or click *Whisper* next to a participant. Only sender and recipient can read it (RLS). You can delete your own messages.
+- **Direct messages** (`/messages`): friends only, 500 chars, rate-limited, live, unread badge. Removing a friend stops messaging.
+- **Mini window**: sidebar button. Chrome/Edge open an always-on-top Picture-in-Picture window (timer, pause/resume/finish, today's total, room status); other browsers get a small popup (`/mini`) that other windows can cover.
 
 ### One-click Google Meet setup (host's Google account)
 1. Google Cloud → *APIs & Services → Library* → enable **Google Meet REST API**.
@@ -72,7 +79,7 @@ npm install && npm run dev
 npm run typecheck && npm run lint && npm test && npm run build
 npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-away cluster, no Supabase required
 ```
-`test:db` applies all migrations to a scratch database and runs 121 behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
+`test:db` applies all migrations to a scratch database and runs 145 behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
 
 ## Troubleshooting
 | Symptom | Fix |

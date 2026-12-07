@@ -242,3 +242,59 @@ select t.assert((select count(*) from realtime.messages) = 0, 'voice channel hid
 select t.fails($$insert into realtime.messages(topic) values ('x')$$, 'row-level security');
 select t.fails($$insert into room_messages(room_id, user_id, body) values (gen_random_uuid(), auth.uid(), 'x')$$, 'permission denied');
 reset role;
+
+-- ── Whispers, message deletion, direct messages ──
+select t.as_user(:'A');
+with r as (select public.create_room('Whisper room') j) select j->>'id' as rid3, j->>'invite_code' as rcode3 from r \gset
+select t.as_user(:'B'); select public.join_room(:'rcode3');
+select t.as_user(:'C'); select public.join_room(:'rcode3');
+select t.as_user(:'A');
+select public.send_room_message(:'rid3', 'hello everyone');
+select public.send_room_message(:'rid3', '/w BOB secret plan');
+select t.assert((select to_user from room_messages where body = 'secret plan') = :'B', 'whisper: stored for the named person (case-insensitive)');
+select t.fails($$select public.send_room_message('$$ || :'rid3' || $$', '/w nobody hi')$$, 'No one named');
+select t.fails($$select public.send_room_message('$$ || :'rid3' || $$', '/w')$$, 'Usage');
+select t.fails($$select public.send_room_message('$$ || :'rid3' || $$', '/w alice hi')$$, 'yourself');
+select t.as_user(:'C');
+select public.send_room_message(:'rid3', '/w "alice" quoted whisper');
+set role authenticated;
+select t.assert((select count(*) from room_messages where body = 'secret plan') = 0, 'whisper: hidden from other room members');
+select t.assert((select count(*) from room_messages where room_id = :'rid3') = 2, 'whisper: C sees the public message and the whisper they sent');
+select t.as_user(:'B');
+select t.assert((select count(*) from room_messages where body = 'secret plan') = 1, 'whisper: visible to the recipient');
+reset role;
+select t.as_user(:'A');
+select t.as_user(:'B');
+select t.fails($$select public.delete_room_message((select id from room_messages where body = 'hello everyone'))$$, 'not found');
+select t.as_user(:'A');
+select public.delete_room_message((select id from room_messages where body = 'hello everyone'));
+select t.assert((select count(*) from room_messages where body = 'hello everyone') = 0, 'author deleted own room message');
+
+-- DMs: A–B friends, B–C friends, A–C not friends, D nobody
+select t.as_user(:'A');
+select public.send_dm(:'B', 'hi bob');
+select t.fails($$select public.send_dm('cccccccc-0000-0000-0000-000000000003', 'hi')$$, 'only message friends');
+select t.fails($$select public.send_dm('dddddddd-0000-0000-0000-000000000004', 'hi')$$, 'only message friends');
+select t.fails($$select public.send_dm('aaaaaaaa-0000-0000-0000-000000000001', 'me')$$, 'only message friends');
+select t.fails($$select public.send_dm('bbbbbbbb-0000-0000-0000-000000000002', '   ')$$, 'required');
+select t.as_user(:'B');
+select t.assert(public.unread_dm_count() = 1, 'dm: recipient has 1 unread');
+select t.assert((public.my_conversations()->0->>'unread')::int = 1, 'dm: conversation list shows unread');
+select t.assert((public.my_conversations()->0->>'display_name') = 'Alice', 'dm: conversation list names the friend');
+select public.mark_dm_read(:'A');
+select t.assert(public.unread_dm_count() = 0, 'dm: reading clears unread');
+select public.send_dm(:'A', 'hi alice');
+select t.as_user(:'C'); set role authenticated;
+select t.assert((select count(*) from direct_messages) = 0, 'dm: outsiders cannot read messages');
+select t.fails($$insert into direct_messages(sender_id, recipient_id, body) values (auth.uid(), 'aaaaaaaa-0000-0000-0000-000000000001', 'x')$$, 'permission denied');
+reset role;
+select t.as_user(:'B');
+select t.fails($$select public.delete_dm((select id from direct_messages where body = 'hi bob'))$$, 'not found');
+select t.as_user(:'A');
+select public.delete_dm((select id from direct_messages where body = 'hi bob'));
+select t.assert((select count(*) from direct_messages where body = 'hi bob') = 0, 'dm: sender deleted own message');
+select t.as_user(:'B');
+select public.send_dm(:'A', 'spam' || g) from generate_series(1, 9) g;
+select t.fails($$select public.send_dm('aaaaaaaa-0000-0000-0000-000000000001', 'one too many')$$, 'too quickly');
+select public.remove_friend(:'A');
+select t.fails($$select public.send_dm('aaaaaaaa-0000-0000-0000-000000000001', 'after unfriend')$$, 'only message friends');

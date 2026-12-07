@@ -15,7 +15,7 @@ import type { RoomState } from "@/lib/types";
 export default function RoomPage() {
   const { id } = useParams<{ id: string }>(); const router = useRouter(); const toast = useToast(); const { profile } = useProfile();
   const [state, setState] = useState<RoomState | null>(null); const [error, setError] = useState<string | null>(null); const [confirm, setConfirm] = useState<"leave" | "end" | null>(null); const [busy, setBusy] = useState(false);
-  const [, tick] = useState(0); const fetchedAt = useRef(0);
+  const [draft, setDraft] = useState<{ text: string } | null>(null); const [, tick] = useState(0); const fetchedAt = useRef(0);
 
   async function load() {
     try { const s = await rpc<RoomState>("room_state", { p_room: id }); fetchedAt.current = performance.now(); setState(s); setError(null); }
@@ -74,13 +74,13 @@ export default function RoomPage() {
                       <p className="truncate text-sm font-medium">{p.display_name}{p.user_id === profile.id && <span className="text-mute"> (you)</span>}{p.user_id === room.owner_id && <span className="text-mute"> · owner</span>}</p>
                       <p className="truncate text-xs text-mute">{p.left_at ? `Left ${new Date(p.left_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : p.status === "idle" ? "Not studying right now" : [p.subject, p.topic, p.activity].filter(Boolean).join(" · ")}</p>
                     </div>
-                    <div className="text-right"><p className="num text-sm font-medium">{formatDuration(credited)}</p>
+                    <div className="text-right"><p className="num text-sm font-medium">{formatDuration(credited)}</p>{live && !p.left_at && p.user_id !== profile.id && <button className="text-xs text-accent hover:underline" onClick={() => setDraft({ text: `/w "${p.display_name}" ` })}>Whisper</button>}
                       {p.left_at ? <Badge>Left</Badge> : <Badge tone={p.status === "studying" ? "good" : p.status === "paused" ? "warn" : "neutral"}>{live ? label[p.status] : "Finished"}</Badge>}</div>
                   </li>);
               })}
             </ul>
           </Card>
-          <ChatPanel roomId={id} meId={profile.id} canSend={live && present.some((p) => p.user_id === profile.id)} names={Object.fromEntries(state.participants.map((p) => [p.user_id, p.display_name]))} />
+          <ChatPanel roomId={id} meId={profile.id} draft={draft} canSend={live && present.some((p) => p.user_id === profile.id)} names={Object.fromEntries(state.participants.map((p) => [p.user_id, p.display_name]))} />
         </div>
         <div className="space-y-4 lg:col-span-2">
           {live && <TimerCard roomId={id} />}

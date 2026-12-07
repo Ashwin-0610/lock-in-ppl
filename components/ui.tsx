@@ -20,6 +20,9 @@ const PATHS: Record<string, string> = {
   more: "M5 12h.01M12 12h.01M19 12h.01",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   lock: "M6 11h12v10H6zM8 11V7a4 4 0 118 0v4",
+  chat: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z",
+  mini: "M3 5h18v14H3zM12 12h7v5h-7z",
+  pip: "M3 5h18v14H3zM12 12h7v5h-7z",
 };
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof PATHS | string; className?: string }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden><path d={PATHS[name]} /></svg>;
