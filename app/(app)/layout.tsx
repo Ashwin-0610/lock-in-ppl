@@ -13,6 +13,7 @@ const NAV = [
   { href: "/rooms", label: "Rooms", icon: "room", main: true },
   { href: "/leaderboard", label: "Leaderboard", icon: "trophy", main: true },
   { href: "/timeline", label: "Timeline", icon: "list" },
+  { href: "/profile", label: "Profile", icon: "friend" },
   { href: "/stats", label: "Statistics", icon: "chart" },
   { href: "/friends", label: "Friends", icon: "friend" },
   { href: "/groups", label: "Groups", icon: "users" },
@@ -56,7 +57,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!profile) return <Loading />;
 
   const item = (n: (typeof NAV)[number], mobile = false) => {
-    const active = path === n.href || path.startsWith(n.href + "/");
+    const active = path === n.href || path.startsWith(n.href + "/") || (n.href === "/profile" && path.startsWith("/u/"));
     return (
       <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
         className={cn(mobile ? "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]" : "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium", active ? "text-accent" : "text-mute hover:text-ink", !mobile && active && "bg-accent/10")}>

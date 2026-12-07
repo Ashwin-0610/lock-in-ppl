@@ -14,6 +14,22 @@ Private study tracking and competition for a group of friends: reliable timers, 
 - Daily/weekly hour windows use the viewer's timezone (weeks start Monday); all-time never resets. Timezone auto-syncs from the device unless you pick one in Settings.
 - Friends connect via a personal friend link (opening it connects both people). Groups and rooms join through unguessable invite links; group owners can reset the link.
 
+## Added in v2: room chat, voice, Google Meet, profiles
+**Already deployed v1?** Run only `supabase/migrations/0004_social.sql` in the Supabase SQL editor, then push the new code. New projects just run `supabase/setup.sql`.
+
+- **Room chat** (from the `chatroom` project, ported): text chat per room, stored in `room_messages`, visible only to room members, pushed over Realtime, rate-limited (8 msgs / 10 s). Read-only once a room ends.
+- **Room voice**: audio-only WebRTC mesh. Signalling uses a *private* Realtime channel `voice:<room id>` that RLS limits to room members. Mute, deafen and speaking indicators. Works for a handful of people; for strict networks add optional Cloudflare TURN (`CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` in Vercel, server-side only).
+- **Study meet**: the room host creates a Google Meet link with *their own* Google account (one click) or pastes one. Everyone in the room sees "Join Google Meet".
+- **Profiles** (`/u/<id>`): hours (today/week/all-time), streak, consistency, 14-day chart and friends list for you, friends, friends of friends and group mates. Totals only. Each person can restrict this to friends only in Settings.
+- Not ported from the Flask app: whispers, push-to-talk, per-person volume sliders, retro theme/backgrounds (Flask/Socket.IO cannot run on Vercel; the features above run on Supabase Realtime instead).
+
+### One-click Google Meet setup (host's Google account)
+1. Google Cloud → *APIs & Services → Library* → enable **Google Meet REST API**.
+2. *OAuth consent screen / Data Access* → **Add scope** `https://www.googleapis.com/auth/meetings.space.created`.
+3. Use the same OAuth Web client as Google sign-in; its **Authorized JavaScript origins** must contain your Vercel URL.
+4. Vercel → Environment Variables → `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = that client ID → redeploy.
+5. While the consent screen is in *Testing*, hosts must be listed as test users. Without step 4 the host can still paste a Meet link.
+
 ## Deploy (about 15 minutes)
 
 ### 1. Supabase (you must do this)
@@ -56,7 +72,7 @@ npm install && npm run dev
 npm run typecheck && npm run lint && npm test && npm run build
 npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-away cluster, no Supabase required
 ```
-`test:db` applies all migrations to a scratch database and runs ~96 behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, RLS/privileges).
+`test:db` applies all migrations to a scratch database and runs 121 behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
 
 ## Troubleshooting
 | Symptom | Fix |
@@ -67,6 +83,7 @@ npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-
 | Google: `redirect_uri_mismatch` | The Google redirect URI must be exactly the Supabase callback URL from step 5. |
 | Sign-up says “check your inbox” but nothing arrives | Free Supabase email is rate limited; disable “Confirm email” (step 1.4) or configure SMTP. |
 | Room doesn't update instantly | Realtime not enabled for the two tables; the page still refreshes every 15 s. |
+| Voice says “Could not open the voice channel” | Run `0004_social.sql` (adds the private-channel policy); Realtime must be enabled for the project. |
 | `permission denied` errors | Migration `0003_grants.sql` not applied. |
 
 ## Known limitations

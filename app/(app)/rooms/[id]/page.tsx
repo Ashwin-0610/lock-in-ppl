@@ -1,7 +1,10 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ChatPanel } from "@/components/ChatPanel";
 import { CopyLink } from "@/components/CopyLink";
+import { MeetCard } from "@/components/MeetCard";
+import { VoiceChat } from "@/components/VoiceChat";
 import { TimerCard } from "@/components/TimerCard";
 import { Avatar, Badge, Button, Card, ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { errMsg, rpc, useProfile, useToast } from "@/lib/hooks";
@@ -77,9 +80,12 @@ export default function RoomPage() {
               })}
             </ul>
           </Card>
+          <ChatPanel roomId={id} meId={profile.id} canSend={live && present.some((p) => p.user_id === profile.id)} names={Object.fromEntries(state.participants.map((p) => [p.user_id, p.display_name]))} />
         </div>
         <div className="space-y-4 lg:col-span-2">
           {live && <TimerCard roomId={id} />}
+          {live && <VoiceChat roomId={id} meId={profile.id} meName={profile.display_name} />}
+          {live && <MeetCard roomId={id} meetUrl={room.meet_url} isOwner={state.is_owner} />}
           {live && room.invite_code && <Card title="Invite friends"><CopyLink path={`/join/room/${room.invite_code}`} /></Card>}
         </div>
       </div>

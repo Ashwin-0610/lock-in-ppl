@@ -1,6 +1,6 @@
 export type Profile = {
   id: string; display_name: string; avatar_url: string | null; timezone: string; timezone_manual: boolean;
-  daily_goal_minutes: number; friend_code: string; custom_subjects: string[]; custom_activities: string[]; created_at: string;
+  daily_goal_minutes: number; friend_code: string; custom_subjects: string[]; custom_activities: string[]; profile_visibility: "friends" | "extended"; created_at: string;
 };
 export type Segment = { id: string; subject: string; topic: string | null; activity: string; started_at: string; ended_at: string | null };
 export type ActiveSession = {
@@ -22,7 +22,7 @@ export type Participant = {
 };
 export type RoomState = {
   server_now: string; is_owner: boolean; participants: Participant[];
-  room: { id: string; name: string; status: "active" | "ended"; started_at: string; ended_at: string | null; owner_id: string; invite_code: string | null };
+  room: { id: string; name: string; status: "active" | "ended"; started_at: string; ended_at: string | null; owner_id: string; invite_code: string | null; meet_url: string | null };
 };
 export type SegmentRow = {
   id: string; session_id: string; subject: string; topic: string | null; activity: string; description: string | null;

@@ -5,6 +5,12 @@ create table auth.users (id uuid primary key default gen_random_uuid(), email te
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated;
 grant usage on schema public to anon, authenticated;
+create publication supabase_realtime;
+create schema realtime;
+create table realtime.messages (id bigserial primary key, topic text);
+create function realtime.topic() returns text language sql stable as $$ select current_setting('app.topic', true) $$;
+alter table realtime.messages enable row level security;
+grant usage on schema realtime to authenticated; grant select, insert on realtime.messages to authenticated; grant usage on all sequences in schema realtime to authenticated;
 create schema t;
 grant usage on schema t to public;
 create function t.assert(c boolean, msg text) returns void language plpgsql as $$

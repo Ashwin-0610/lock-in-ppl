@@ -190,3 +190,55 @@ select t.fails($$select public.get_active_session()$$, 'permission denied');
 reset role;
 select t.as_user(null);
 select t.fails($$select public.get_active_session()$$, 'Not authenticated');
+
+-- ── Social: profiles, chat, Meet link, voice authorization ──
+select t.as_user(:'C');
+select public.add_friend((select friend_code from profiles where id = :'B'));
+select t.as_user(:'A');
+select t.assert((public.user_profile(:'A')->>'relation') = 'self', 'profile: self');
+select t.assert((public.user_profile(:'B')->>'relation') = 'friend', 'profile: friend');
+select t.assert((public.user_profile(:'C')->>'relation') = 'friend_of_friend', 'profile: friend of a friend is visible');
+select t.assert((public.user_profile(:'C')->'stats'->>'total_seconds') is not null, 'profile: friend-of-friend sees hours');
+select t.assert(json_array_length(public.user_profile(:'B')->'friends') = 2, 'profile: lists the friends of a friend');
+select t.assert(json_array_length(public.user_profile(:'A')->'daily') = 14, 'profile: 14-day history');
+select t.fails($$select public.user_profile('dddddddd-0000-0000-0000-000000000004')$$, 'not available');
+select t.as_user(:'C'); select public.set_profile_visibility('friends');
+select t.as_user(:'A');
+select t.fails($$select public.user_profile('cccccccc-0000-0000-0000-000000000003')$$, 'not available');
+select t.as_user(:'C'); select public.set_profile_visibility('extended');
+select t.fails($$select public.set_profile_visibility('public')$$, 'Unknown');
+
+select t.as_user(:'A');
+with r as (select public.create_room('Chat room') j) select j->>'id' as rid2, j->>'invite_code' as rcode2 from r \gset
+select t.as_user(:'B');
+select public.join_room(:'rcode2');
+select public.send_room_message(:'rid2', '  hello  ');
+select t.assert((select body from room_messages where room_id = :'rid2') = 'hello', 'chat: message stored trimmed');
+select t.fails($$select public.send_room_message('$$ || :'rid2' || $$', '   ')$$, 'required');
+select t.fails($$select public.send_room_message('$$ || :'rid2' || $$', repeat('x', 501))$$, 'at most');
+select t.as_user(:'C');
+select t.fails($$select public.send_room_message('$$ || :'rid2' || $$', 'hi')$$, 'not in an active room');
+select t.as_user(:'B');
+select public.send_room_message(:'rid2', 'm' || g) from generate_series(1, 7) g;
+select t.fails($$select public.send_room_message('$$ || :'rid2' || $$', 'one too many')$$, 'too quickly');
+
+select t.as_user(:'B'); select t.fails($$select public.set_room_meet('$$ || :'rid2' || $$', 'https://meet.google.com/abc-defg-hij')$$, 'Only the room owner');
+select t.as_user(:'A');
+select t.fails($$select public.set_room_meet('$$ || :'rid2' || $$', 'https://evil.example/abc-defg-hij')$$, 'valid Google Meet');
+select t.fails($$select public.set_room_meet('$$ || :'rid2' || $$', 'https://meet.google.com.evil.example/abc-defg-hij')$$, 'valid Google Meet');
+select public.set_room_meet(:'rid2', 'https://meet.google.com/abc-defg-hij?authuser=0');
+select t.assert((public.room_state(:'rid2')->'room'->>'meet_url') = 'https://meet.google.com/abc-defg-hij', 'meet link stored without query string');
+select public.set_room_meet(:'rid2', null);
+select t.assert((public.room_state(:'rid2')->'room'->>'meet_url') is null, 'meet link removed');
+
+insert into realtime.messages(topic) values ('voice:' || :'rid2');
+select set_config('app.topic', 'voice:' || :'rid2', false);
+select t.as_user(:'B'); set role authenticated;
+select t.assert((select count(*) from room_messages where room_id = (select split_part(current_setting('app.topic'), ':', 2)::uuid)) = 8, 'chat: member reads room messages');
+select t.assert((select count(*) from realtime.messages) = 1, 'voice channel readable by a room member');
+select t.as_user(:'C');
+select t.assert((select count(*) from room_messages) = 0, 'chat: non-member cannot read messages');
+select t.assert((select count(*) from realtime.messages) = 0, 'voice channel hidden from non-members');
+select t.fails($$insert into realtime.messages(topic) values ('x')$$, 'row-level security');
+select t.fails($$insert into room_messages(room_id, user_id, body) values (gen_random_uuid(), auth.uid(), 'x')$$, 'permission denied');
+reset role;

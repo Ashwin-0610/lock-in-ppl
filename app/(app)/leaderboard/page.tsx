@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar, Badge, Card, Empty, ErrorNote, Field, Loading, PageHeader, Tabs, cn } from "@/components/ui";
 import { rpc, useProfile, useQuery } from "@/lib/hooks";
@@ -38,7 +39,7 @@ export default function Leaderboard() {
             {(rows.data as (HoursRow & ConsistencyRow)[]).map((r) => (
               <li key={r.user_id} className={cn("flex items-center gap-3 py-3", r.user_id === profile.id && "-mx-2 rounded-lg bg-accent/5 px-2")}>
                 {medal(r.rank)}<Avatar name={r.display_name} url={r.avatar_url} />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{r.display_name} {r.user_id === profile.id && <Badge tone="accent">You</Badge>}</p>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium"><Link href={`/u/${r.user_id}`} className="hover:text-accent">{r.display_name}</Link> {r.user_id === profile.id && <Badge tone="accent">You</Badge>}</p>
                   {kind === "consistency" && <p className="num text-xs text-mute">{r.days_studied} study days · {r.goals_met} goals met · {r.streak}-day streak</p>}</div>
                 <p className="num text-right text-lg font-semibold">{kind === "hours" ? formatDuration(r.seconds) : <>{r.score}<span className="text-xs font-normal text-mute">/100</span></>}</p>
               </li>

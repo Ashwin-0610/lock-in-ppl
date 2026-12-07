@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { CopyLink } from "@/components/CopyLink";
 import { Avatar, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader } from "@/components/ui";
@@ -29,7 +30,7 @@ export default function Friends() {
       <Card className="mt-4" title={`Your friends${friends.data ? ` (${friends.data.length})` : ""}`}>
         {friends.loading && !friends.data ? <Loading /> : friends.data?.length === 0 ? <Empty title="No friends yet">Share your link above to start a friendly competition.</Empty> : (
           <ul className="divide-y divide-line">{friends.data?.map((f) => (
-            <li key={f.id} className="flex items-center gap-3 py-3"><Avatar name={f.display_name} url={f.avatar_url} /><div className="flex-1"><p className="text-sm font-medium">{f.display_name}</p><p className="text-xs text-mute">Friends since {new Date(f.since).toLocaleDateString()}</p></div>
+            <li key={f.id} className="flex items-center gap-3 py-3"><Avatar name={f.display_name} url={f.avatar_url} /><div className="flex-1"><Link href={`/u/${f.id}`} className="text-sm font-medium hover:text-accent">{f.display_name}</Link><p className="text-xs text-mute">Friends since {new Date(f.since).toLocaleDateString()}</p></div>
               {removing === f.id ? <><Button variant="danger" onClick={() => remove(f.id)}>Remove</Button><Button variant="ghost" onClick={() => setRemoving(null)}>Keep</Button></> : <Button variant="ghost" onClick={() => setRemoving(f.id)}>Remove</Button>}</li>))}</ul>)}
       </Card>
     </>

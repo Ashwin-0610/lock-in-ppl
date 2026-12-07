@@ -7,12 +7,12 @@ export default function Settings() {
   const { profile, reload } = useProfile(); const toast = useToast();
   const [name, setName] = useState(profile.display_name); const [avatar, setAvatar] = useState(profile.avatar_url ?? "");
   const [tz, setTz] = useState(profile.timezone); const [goal, setGoal] = useState(String(profile.daily_goal_minutes));
-  const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
+  const [vis, setVis] = useState(profile.profile_visibility); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const zones = useMemo(() => { const z = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? []; return z.includes(tz) ? z : [tz, ...z]; }, [tz]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError(null);
-    try { await rpc("update_profile", { p_display_name: name, p_avatar_url: avatar, p_timezone: tz, p_goal_minutes: Number(goal) }); toast("Settings saved"); reload(); }
+    try { await rpc("update_profile", { p_display_name: name, p_avatar_url: avatar, p_timezone: tz, p_goal_minutes: Number(goal) }); await rpc("set_profile_visibility", { p_value: vis }); toast("Settings saved"); reload(); }
     catch (err) { setError(errMsg(err)); } finally { setBusy(false); }
   }
   async function removeLabel(kind: "subject" | "activity", label: string) { try { await rpc("remove_custom_label", { p_kind: kind, p_label: label }); reload(); } catch (e) { toast(errMsg(e), "err"); } }
@@ -29,6 +29,7 @@ export default function Settings() {
             <Field label="Daily study goal (minutes)" hint="Used for your consistency score."><input className="field" type="number" required min={5} max={1440} value={goal} onChange={(e) => setGoal(e.target.value)} /></Field>
             <Field label="Timezone" hint="Defines when your day and week start."><select className="field" value={tz} onChange={(e) => setTz(e.target.value)}>{zones.map((z) => <option key={z}>{z}</option>)}</select></Field>
           </div>
+          <Field label="Who can see my profile (hours, streak, friends)" hint="Friends can always see it. Totals only — never your subjects or sessions."><select className="field" value={vis} onChange={(e) => setVis(e.target.value as "friends" | "extended")}><option value="extended">Friends, friends of friends and group mates</option><option value="friends">Friends only</option></select></Field>
           <ErrorNote message={error} /><Button type="submit" busy={busy}>Save settings</Button>
         </form>
       </Card>

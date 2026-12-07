@@ -11,7 +11,7 @@ trap cleanup EXIT
 RUN "$PGBIN/initdb -D $D/data -U postgres -A trust >/dev/null && $PGBIN/pg_ctl -D $D/data -o '-p $PORT -k $D -c fsync=off' -l $D/log -w start >/dev/null"
 PSQL="$PGBIN/psql -h $D -p $PORT -U postgres -d postgres -v ON_ERROR_STOP=1 -q"
 OUT=$(mktemp)
-$PSQL -f tests/stub.sql -f migrations/0001_schema.sql -f migrations/0002_functions.sql -f migrations/0003_grants.sql -f tests/db_test.sql >"$OUT" 2>&1 && STATUS=0 || STATUS=$?
+$PSQL -f tests/stub.sql -f migrations/0001_schema.sql -f migrations/0002_functions.sql -f migrations/0003_grants.sql -f migrations/0004_social.sql -f tests/db_test.sql >"$OUT" 2>&1 && STATUS=0 || STATUS=$?
 grep -E "ok - |ASSERT|ERROR|FATAL" "$OUT" | sed 's/^psql:[^ ]* //' || true
 echo "---- $(grep -c 'ok - ' "$OUT") checks passed, exit status $STATUS"
 exit $STATUS
