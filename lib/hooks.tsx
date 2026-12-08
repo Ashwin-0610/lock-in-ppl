@@ -1,8 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase/client";
-import { displayElapsed } from "@/lib/time";
-import type { ActiveSession, Profile } from "@/lib/types";
+import type { Profile } from "@/lib/types";
 
 export const errMsg = (e: unknown) => (e instanceof Error ? e.message : typeof e === "string" ? e : "Something went wrong");
 
@@ -48,46 +47,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 // ── Profile ──
-const ProfileCtx = createContext<{ profile: Profile; reload: () => void } | null>(null);
+export const ProfileCtx = createContext<{ profile: Profile; reload: () => void } | null>(null);
 export const ProfileProvider = ProfileCtx.Provider;
 export function useProfile() { const c = useContext(ProfileCtx); if (!c) throw new Error("ProfileProvider missing"); return c; }
-
-// ── Active timer (server is the source of truth) ──
-export function useActiveSession() {
-  const toast = useToast();
-  const [session, setSession] = useState<ActiveSession | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [, tick] = useState(0);
-  const fetchedAt = useRef(0);
-
-  const apply = (s: ActiveSession | null) => { fetchedAt.current = performance.now(); setSession(s); };
-  const refresh = useCallback(async () => {
-    try { apply(await rpc<ActiveSession | null>("get_active_session")); } catch (e) { toast(errMsg(e), "err"); } finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => {
-    refresh();
-    const onVisible = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", refresh);
-    const resync = setInterval(refresh, 60000);
-    const t = setInterval(() => tick((n) => n + 1), 1000);
-    return () => { document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", refresh); clearInterval(resync); clearInterval(t); };
-  }, [refresh]);
-
-  const act = async (name: string, args?: Record<string, unknown>, okMsg?: string) => {
-    setBusy(true);
-    try {
-      const res = await rpc<ActiveSession | null | undefined>(name, args);
-      if (name === "finish_session" || name === "discard_session") apply(null); else apply(res ?? null);
-      if (okMsg) toast(okMsg);
-      return true;
-    } catch (e) { toast(errMsg(e), "err"); await refresh(); return false; } finally { setBusy(false); }
-  };
-
-  const running = session?.status === "active";
-  const elapsed = session ? displayElapsed(session.elapsed_seconds, running, fetchedAt.current, performance.now()) : 0;
-  const segmentElapsed = session ? displayElapsed(session.segment_seconds, running, fetchedAt.current, performance.now()) : 0;
-  return { session, loading, busy, elapsed, segmentElapsed, refresh, act };
-}

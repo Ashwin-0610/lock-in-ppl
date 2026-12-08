@@ -7,7 +7,7 @@ import { errMsg, rpc } from "@/lib/hooks";
 const COPY: Record<string, { fn: string; arg: string; verb: string; noun: string; to: (r: unknown) => string }> = {
   group: { fn: "join_group", arg: "p_code", verb: "Join group", noun: "a study group", to: () => "/groups" },
   room: { fn: "join_room", arg: "p_code", verb: "Join room", noun: "a study room", to: (id) => `/rooms/${id}` },
-  friend: { fn: "add_friend", arg: "p_code", verb: "Add friend", noun: "a friend request", to: () => "/friends" },
+  friend: { fn: "send_friend_request", arg: "p_target", verb: "Send friend request", noun: "a friend request", to: () => "/friends" },
 };
 
 export default function JoinPage() {

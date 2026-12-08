@@ -1,76 +1,130 @@
 "use client";
-import { useState } from "react";
-import { Bar, Card, Empty, ErrorNote, Loading, PageHeader, Stat, Tabs } from "@/components/ui";
-import { rpc, useQuery } from "@/lib/hooks";
+import { useEffect, useRef, useState } from "react";
+import { Empty, ErrorNote, LinkButton, Loading, cn } from "@/components/ui";
+import { errMsg, rpc, useQuery, useToast } from "@/lib/hooks";
 import { formatDuration } from "@/lib/time";
-import type { Summary } from "@/lib/types";
 
+type Activity = { last7_seconds: number; last30_seconds: number; current_streak: number; longest_streak: number; active_days: number; best_day: { day: string; seconds: number } | null; today: string };
 type Day = { day: string; seconds: number };
-type Break = { kind: "subject" | "activity"; label: string; seconds: number };
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const dayLabel = (d: string) => new Date(d + "T00:00:00").toLocaleDateString([], { month: "short", day: "numeric" });
+type Breakdown = { day: string; total_seconds: number; items: { subject: string; topic: string; seconds: number; activities: string; done: boolean }[] };
 
-function Breakdown({ title, rows }: { title: string; rows: Break[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.seconds)); const total = rows.reduce((a, r) => a + r.seconds, 0);
-  return (
-    <Card title={title}>
-      {rows.length === 0 ? <p className="text-sm text-mute">No data in this period.</p> : (
-        <ul className="space-y-3">{rows.map((r) => (
-          <li key={r.label}><div className="mb-1 flex justify-between text-sm"><span>{r.label}</span><span className="num text-mute">{formatDuration(r.seconds)} · {Math.round((r.seconds / total) * 100)}%</span></div><Bar value={r.seconds} max={max} /></li>))}</ul>)}
-    </Card>
-  );
+const WEEKS = 26, BARS = 12, DAYS = WEEKS * 7 + 7;
+const D = (s: string) => new Date(s + "T00:00:00Z");
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const addDays = (s: string, n: number) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+const monday = (s: string) => addDays(s, -((D(s).getUTCDay() + 6) % 7));
+const fmtDate = (s: string, o: Intl.DateTimeFormatOptions) => D(s).toLocaleDateString(undefined, { ...o, timeZone: "UTC" });
+const hrs = (sec: number) => `${+(sec / 3600).toFixed(1)}h`;
+const level = (sec: number) => (sec <= 0 ? 0 : sec < 3600 ? 1 : sec < 7200 ? 2 : sec < 14400 ? 3 : 4);
+const chapter = (topic: string) => { const m = topic.match(/^(?:ch(?:apter)?\.?\s*)?(\d+)\s*[:.\-–—]?\s*(.*)$/i); return m ? { no: m[1], name: m[2] } : { no: null, name: topic }; };
+
+function Pill({ label, value, tone }: { label: string; value: string; tone?: "green" }) {
+  return <div className="flex items-baseline gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm"><span className="text-mute">{label}</span><span className={cn("num font-semibold", tone === "green" && "text-good")}>{value}</span></div>;
+}
+function Panel({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
+  return <section className="mt-4 rounded-xl border border-line bg-surface p-4 sm:p-5"><div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">{title}</h2>{right}</div>{children}</section>;
+}
+function useTip() {
+  const box = useRef<HTMLDivElement>(null); const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const bind = (text: string) => ({
+    onMouseEnter: (e: React.SyntheticEvent<HTMLElement>) => show(e.currentTarget, text), onFocus: (e: React.SyntheticEvent<HTMLElement>) => show(e.currentTarget, text),
+    onMouseLeave: () => setTip(null), onBlur: () => setTip(null),
+  });
+  const show = (el: HTMLElement, text: string) => { const b = box.current!.getBoundingClientRect(), r = el.getBoundingClientRect(); setTip({ text, x: Math.min(Math.max(r.left - b.left + r.width / 2, 70), b.width - 70), y: r.top - b.top }); };
+  const node = tip && <div className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-line bg-bg px-2.5 py-1 text-xs shadow-lg" style={{ left: tip.x, top: tip.y - 6 }}>{tip.text}</div>;
+  return { box, bind, node };
 }
 
 export default function StatsPage() {
-  const [range, setRange] = useState<"7" | "30" | "90">("30"); const [bd, setBd] = useState<"7" | "30" | "730">("30");
-  const summary = useQuery(() => rpc<Summary>("my_summary"), []);
-  const daily = useQuery(() => rpc<Day[]>("my_daily_totals", { p_days: 365 }), []);
-  const breakdown = useQuery(() => rpc<Break[]>("my_breakdown", { p_from: new Date(Date.now() - Number(bd) * 86400000).toISOString(), p_to: new Date(Date.now() + 60000).toISOString() }), [bd]);
+  const toast = useToast(); const [sel, setSel] = useState<string | null>(null);
+  const act = useQuery(() => rpc<Activity>("my_activity"), []);
+  const daily = useQuery(() => rpc<Day[]>("my_daily_totals", { p_days: DAYS }), []);
+  const today = act.data?.today ?? null; const day = sel ?? today;
+  const bd = useQuery(() => (day ? rpc<Breakdown>("my_day_breakdown", { p_day: day }) : Promise.resolve(null)), [day]);
+  const heat = useTip(); const bars = useTip();
 
-  if (summary.loading && !summary.data) return <Loading />;
-  const s = summary.data; const days = daily.data ?? [];
-  const shown = days.slice(-Number(range)); const max = Math.max(1, ...shown.map((d) => d.seconds));
-  const last7 = days.slice(-7).reduce((a, d) => a + d.seconds, 0); const prev7 = days.slice(-14, -7).reduce((a, d) => a + d.seconds, 0);
-  const trend = prev7 > 0 ? Math.round(((last7 - prev7) / prev7) * 100) : null;
-  const first = days.findIndex((d) => d.seconds > 0); const active = first >= 0 ? days.slice(first) : [];
-  const wd = WEEKDAYS.map((name, i) => { const mine = active.filter((d) => (new Date(d.day + "T00:00:00").getDay() + 6) % 7 === i); return { name, avg: mine.length ? mine.reduce((a, d) => a + d.seconds, 0) / mine.length : 0 }; });
-  const bestWd = wd.reduce((a, b) => (b.avg > a.avg ? b : a), wd[0]);
-  const rows = breakdown.data ?? [];
+  useEffect(() => { // live updates when sessions are recorded
+    const all = () => { act.reload(true); daily.reload(true); bd.reload(true); };
+    const i = setInterval(all, 30000); window.addEventListener("study-changed", all); window.addEventListener("focus", all);
+    return () => { clearInterval(i); window.removeEventListener("study-changed", all); window.removeEventListener("focus", all); };
+  }, [day]);
+
+  if ((act.loading || daily.loading) && !act.data) return <Loading />;
+  const a = act.data; const secs = new Map((daily.data ?? []).map((d) => [d.day, d.seconds]));
+  const any = !!a && (a.active_days > 0 || a.last30_seconds > 0 || (daily.data ?? []).some((d) => d.seconds > 0));
+
+  // heatmap grid: 26 week-columns, Monday → Sunday rows
+  const start = a ? addDays(monday(a.today), -(WEEKS - 1) * 7) : "";
+  const weeks = a ? Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => { const s = addDays(start, w * 7 + d); return s > a.today ? null : s; })) : [];
+  // weekly bars
+  const thisMon = a ? monday(a.today) : "";
+  const weekly = a ? Array.from({ length: BARS }, (_, i) => { const ws = addDays(thisMon, -(BARS - 1 - i) * 7); let t = 0; for (let k = 0; k < 7; k++) t += secs.get(addDays(ws, k)) ?? 0; return { ws, t }; }) : [];
+  const maxW = Math.max(1, ...weekly.map((w) => w.t));
+
+  async function toggleDone(subject: string, topic: string, done: boolean) {
+    try { await rpc("set_topic_done", { p_subject: subject, p_topic: topic, p_done: done }); bd.reload(true); } catch (e) { toast(errMsg(e), "err"); }
+  }
 
   return (
-    <>
-      <PageHeader title="Statistics" subtitle="Based on your own records. Days follow your timezone." />
-      <ErrorNote message={summary.error || daily.error} />
-      {!s || s.total_seconds === 0 ? <Empty title="No statistics yet">Study for a few minutes and your numbers will appear here.</Empty> : (<>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Total study time" value={formatDuration(s.total_seconds)} />
-          <Stat label="Today" value={formatDuration(s.today_seconds)} />
-          <Stat label="This week" value={formatDuration(s.week_seconds)} sub="Monday to now" />
-          <Stat label="This month" value={formatDuration(s.month_seconds)} />
-          <Stat label="Daily average" value={formatDuration(s.avg_daily_seconds)} sub="last 30 days" />
-          <Stat label="Best day" value={s.best_day ? formatDuration(s.best_day.seconds) : "—"} sub={s.best_day ? dayLabel(s.best_day.day) : undefined} />
-          <Stat label="Best weekday" value={bestWd.avg > 0 ? bestWd.name : "—"} sub={bestWd.avg > 0 ? `${formatDuration(bestWd.avg)} on average` : undefined} />
-          <Stat label="Trend" value={trend === null ? "—" : `${trend > 0 ? "+" : ""}${trend}%`} sub="last 7 days vs the 7 before" />
+    <div className="theme-navy -mx-1 rounded-2xl bg-bg p-3 text-ink sm:p-6">
+      <div className="mb-4"><h1 className="font-display text-2xl font-semibold">Statistics</h1><p className="mt-1 text-sm text-mute">Calculated from your own study records, in your timezone.</p></div>
+      <ErrorNote message={act.error || daily.error} />
+      {!a || !any ? <Empty title="No study data yet" action={<LinkButton href="/study" variant="primary">Start studying</LinkButton>}>Finish a timer or log a past session and your activity, streaks and weekly hours will appear here.</Empty> : (<>
+        <div className="flex flex-wrap gap-2">
+          <Pill label="Last 7 days" value={formatDuration(a.last7_seconds)} />
+          <Pill label="Last 30 days" value={formatDuration(a.last30_seconds)} />
+          <Pill label="Current streak" value={`${a.current_streak} day${a.current_streak === 1 ? "" : "s"}`} tone="green" />
+          <Pill label="Longest streak" value={`${a.longest_streak} day${a.longest_streak === 1 ? "" : "s"}`} />
+          <Pill label="Active days" value={String(a.active_days)} />
+          <Pill label="Best day" value={a.best_day ? `${fmtDate(a.best_day.day, { month: "short", day: "numeric", year: "numeric" })} · ${hrs(a.best_day.seconds)}` : "—"} />
         </div>
 
-        <Card className="mt-4" title="Study time per day" action={<Tabs value={range} onChange={setRange} options={[{ value: "7", label: "7d" }, { value: "30", label: "30d" }, { value: "90", label: "90d" }]} />}>
-          <div className="flex h-44 items-end gap-[3px]" role="img" aria-label="Bar chart of daily study time">
-            {shown.map((d) => <div key={d.day} title={`${dayLabel(d.day)}: ${formatDuration(d.seconds)}`} className="min-h-[2px] flex-1 rounded-t bg-accent/85" style={{ height: `${Math.max(1, (d.seconds / max) * 100)}%`, opacity: d.seconds === 0 ? 0.15 : 1 }} />)}
+        <Panel title="Last 26 weeks" right={<div className="flex items-center gap-1.5 text-[11px] text-mute">Less{[0, 1, 2, 3, 4].map((l) => <span key={l} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: `rgb(var(--h${l}))` }} />)}More</div>}>
+          <div ref={heat.box} className="relative">
+            <div className="mb-1 grid gap-[3px] text-[10px] text-mute" style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }}>
+              {weeks.map((w, i) => { const f = w[0]!; const prevM = i > 0 ? D(weeks[i - 1][0]!).getUTCMonth() : -1; return <span key={i} className="overflow-visible whitespace-nowrap">{D(f).getUTCMonth() !== prevM ? fmtDate(f, { month: "short" }) : ""}</span>; })}
+            </div>
+            <div className="grid grid-flow-col grid-rows-7 gap-[3px]" style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }}>
+              {weeks.flat().map((s, i) => s === null ? <span key={i} /> : (
+                <button key={s} onClick={() => setSel(s)} aria-label={`${fmtDate(s, { month: "long", day: "numeric", year: "numeric" })}: ${formatDuration(secs.get(s) ?? 0)}`} aria-pressed={day === s}
+                  {...heat.bind(`${fmtDate(s, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} — ${(secs.get(s) ?? 0) > 0 ? formatDuration(secs.get(s)!) : "no study"}`)}
+                  className={cn("aspect-square w-full rounded-[3px] outline-none transition-transform hover:scale-125 focus-visible:scale-125", day === s && "ring-2 ring-accent ring-offset-1 ring-offset-surface")} style={{ background: `rgb(var(--h${level(secs.get(s) ?? 0)}))` }} />))}
+            </div>
+            {heat.node}
           </div>
-          <div className="num mt-2 flex justify-between text-xs text-mute"><span>{shown[0] && dayLabel(shown[0].day)}</span><span>peak {formatDuration(max)}</span><span>{shown.length && dayLabel(shown[shown.length - 1].day)}</span></div>
-        </Card>
+        </Panel>
 
-        <div className="mt-4 flex justify-end"><Tabs value={bd} onChange={setBd} options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "730", label: "All time" }]} /></div>
-        <div className="mt-3 grid gap-4 md:grid-cols-2">
-          <Breakdown title="By subject" rows={rows.filter((r) => r.kind === "subject")} />
-          <Breakdown title="By activity" rows={rows.filter((r) => r.kind === "activity")} />
-        </div>
+        <Panel title="Weekly hours" right={<span className="text-[11px] text-mute">last {BARS} weeks · weeks start Monday</span>}>
+          <div ref={bars.box} className="relative">
+            <div className="flex h-52 items-end gap-1.5 sm:gap-3">
+              {weekly.map((w) => (
+                <div key={w.ws} className="flex h-full min-w-0 flex-1 flex-col justify-end text-center" tabIndex={0} {...bars.bind(`Week of ${fmtDate(w.ws, { month: "short", day: "numeric" })} — ${formatDuration(w.t)}`)}>
+                  <span className="num mb-1 text-[11px] text-mute">{w.t > 0 ? +(w.t / 3600).toFixed(1) : 0}</span>
+                  <div className="rounded-t-md bg-accent transition-opacity hover:opacity-80" style={{ height: `${Math.max(1.5, (w.t / maxW) * 85)}%`, opacity: w.t ? 1 : 0.35 }} />
+                </div>))}
+            </div>
+            <div className="mt-1.5 flex gap-1.5 sm:gap-3">{weekly.map((w) => <span key={w.ws} className="num min-w-0 flex-1 truncate text-center text-[10px] text-mute">{fmtDate(w.ws, { month: "short", day: "numeric" })}</span>)}</div>
+            {bars.node}
+          </div>
+        </Panel>
 
-        <Card className="mt-4" title="Average by weekday">
-          <ul className="grid gap-2 sm:grid-cols-7">{wd.map((w) => (
-            <li key={w.name} className={`rounded-lg border p-2.5 text-center ${w.name === bestWd.name && w.avg > 0 ? "border-accent bg-accent/10" : "border-line"}`}><p className="text-xs text-mute">{w.name}</p><p className="num mt-0.5 text-sm font-medium">{formatDuration(w.avg)}</p></li>))}</ul>
-        </Card>
+        <Panel title="Daily breakdown" right={sel && sel !== a.today ? <button onClick={() => setSel(null)} className="text-xs font-medium text-accent">Back to today</button> : undefined}>
+          {bd.loading && !bd.data ? <Loading /> : bd.data && day ? (<>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+              <p className="font-display text-lg font-semibold">{fmtDate(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+              <p className="num text-sm text-mute"><span className="text-lg font-semibold text-ink">{hrs(bd.data.total_seconds)}</span> studied</p>
+            </div>
+            {bd.data.items.length === 0 ? <p className="py-6 text-center text-sm text-mute">No study recorded on this day. Pick another square above.</p> : (
+              <ul className="divide-y divide-line">{bd.data.items.map((it) => { const c = chapter(it.topic); return (
+                <li key={it.subject + it.topic} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                  <div className="min-w-0"><p className="text-sm font-semibold">{it.subject}</p>
+                    <p className="mt-0.5 text-sm text-mute">{it.topic ? <>{c.no && <span className="num mr-1.5 rounded bg-sunk px-1.5 py-0.5 text-xs text-ink">Ch {c.no}</span>}{c.name || `Chapter ${c.no}`}</> : "No topic recorded"}<span className="text-xs"> · {it.activities}</span></p></div>
+                  <div className="flex items-center gap-3"><span className="num text-sm font-medium">{formatDuration(it.seconds)}</span>
+                    {it.topic && <button onClick={() => toggleDone(it.subject, it.topic, !it.done)} className={cn("rounded-full border px-2.5 py-1 text-xs font-medium", it.done ? "border-good/50 bg-good/10 text-good" : "border-line text-mute hover:text-ink")} aria-pressed={it.done}>{it.done ? "✓ Marked done" : "Mark done"}</button>}</div>
+                </li>); })}</ul>)}
+          </>) : null}
+        </Panel>
       </>)}
-    </>
+    </div>
   );
 }

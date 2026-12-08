@@ -22,6 +22,12 @@ const PATHS: Record<string, string> = {
   lock: "M6 11h12v10H6zM8 11V7a4 4 0 118 0v4",
   chat: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z",
   mini: "M3 5h18v14H3zM12 12h7v5h-7z",
+  mic: "M12 14a3 3 0 003-3V6a3 3 0 10-6 0v5a3 3 0 003 3zM19 11a7 7 0 01-14 0M12 18v3",
+  micoff: "M12 14a3 3 0 003-3V6a3 3 0 10-6 0v5a3 3 0 003 3zM19 11a7 7 0 01-14 0M12 18v3M3 3l18 18",
+  headphones: "M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1v-5zM20 14h-3v6h2a1 1 0 001-1v-5z",
+  headphonesoff: "M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1v-5zM20 14h-3v6h2a1 1 0 001-1v-5zM3 3l18 18",
+  phone: "M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z",
+  chevup: "M6 15l6-6 6 6", chevdown: "M6 9l6 6 6-6",
   pip: "M3 5h18v14H3zM12 12h7v5h-7z",
 };
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof PATHS | string; className?: string }) {
@@ -49,7 +55,7 @@ export const Loading = () => <div className="flex justify-center py-16 text-mute
 
 export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cn("rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5", className)}>
+    <section className={cn("rounded-lg border border-line bg-surface p-4 sm:p-5", className)}>
       {(title || action) && <div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">{title}</h2>{action}</div>}
       {children}
     </section>
@@ -58,7 +64,7 @@ export function Card({ children, className, title, action }: { children: ReactNo
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold tracking-tight">{title}</h1>{subtitle && <p className="mt-1 text-sm text-mute">{subtitle}</p>}</div>
+      <div><h1 className="font-display text-2xl font-semibold">{title}</h1>{subtitle && <p className="mt-1 text-sm text-mute">{subtitle}</p>}</div>
       {action}
     </div>
   );
@@ -70,7 +76,7 @@ export function ErrorNote({ message }: { message?: string | null }) {
   return message ? <p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{message}</p> : null;
 }
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
-  return <div className="rounded-xl border border-dashed border-line px-6 py-10 text-center"><p className="font-medium">{title}</p>{children && <p className="mx-auto mt-1 max-w-sm text-sm text-mute">{children}</p>}{action && <div className="mt-4 flex justify-center">{action}</div>}</div>;
+  return <div className="rounded-lg border border-dashed border-line px-6 py-10 text-center"><p className="font-medium">{title}</p>{children && <p className="mx-auto mt-1 max-w-sm text-sm text-mute">{children}</p>}{action && <div className="mt-4 flex justify-center">{action}</div>}</div>;
 }
 export function Avatar({ name, url, size = 32 }: { name: string; url?: string | null; size?: number }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
@@ -84,10 +90,10 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 }
 export function Tabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <div role="tablist" className="inline-flex rounded-lg bg-sunk p-1">
+    <div role="tablist" className="inline-flex rounded-md bg-sunk p-0.5">
       {options.map((o) => (
         <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
-          className={cn("rounded-md px-3 py-1.5 text-sm font-medium transition-colors", value === o.value ? "bg-surface text-ink shadow-card" : "text-mute hover:text-ink")}>{o.label}</button>
+          className={cn("rounded px-3 py-1.5 text-sm font-medium transition-colors", value === o.value ? "bg-surface text-ink shadow-sm" : "text-mute hover:text-ink")}>{o.label}</button>
       ))}
     </div>
   );
@@ -104,7 +110,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
-  return <div className="rounded-xl border border-line bg-surface p-4 shadow-card"><p className="text-xs font-medium text-mute">{label}</p><p className="num mt-1 text-2xl font-semibold tracking-tight">{value}</p>{sub && <p className="mt-0.5 text-xs text-mute">{sub}</p>}</div>;
+  return <div className="rounded-lg border border-line bg-surface p-4"><p className="text-[11px] font-medium uppercase tracking-wider text-mute">{label}</p><p className="num mt-1.5 text-2xl font-semibold tracking-tight">{value}</p>{sub && <p className="mt-0.5 text-xs text-mute">{sub}</p>}</div>;
 }
 export function Bar({ value, max, className }: { value: number; max: number; className?: string }) {
   return <div className="h-2 w-full overflow-hidden rounded-full bg-sunk"><div className={cn("h-full rounded-full bg-accent", className)} style={{ width: `${max > 0 ? Math.max(2, (value / max) * 100) : 0}%` }} /></div>;

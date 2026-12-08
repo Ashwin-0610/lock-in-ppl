@@ -27,3 +27,4 @@ begin
   if not failed then raise exception 'ASSERT FAILED: expected error "%" but succeeded: %', pat, q; end if;
   raise notice 'ok - rejected: %', pat;
 end $$;
+create function t.befriend(a uuid, b uuid) returns void language plpgsql as $$ begin insert into public.friendships(user_a, user_b) values (least(a, b), greatest(a, b)) on conflict do nothing; end $$;

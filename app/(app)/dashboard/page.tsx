@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { SegmentItem } from "@/components/SegmentItem";
 import { Badge, Button, Card, Empty, LinkButton, PageHeader, Stat } from "@/components/ui";
-import { rpc, useActiveSession, useProfile, useQuery } from "@/lib/hooks";
+import { rpc, useProfile, useQuery } from "@/lib/hooks";
+import { useActiveSession } from "@/lib/timer";
 import { getSupabase } from "@/lib/supabase/client";
 import { formatClock, formatDuration } from "@/lib/time";
 import type { HoursRow, RoomSummary, SegmentRow, Summary } from "@/lib/types";
@@ -37,7 +38,7 @@ export default function Dashboard() {
         <Card className="lg:col-span-2" title="Timer">
           {t.session ? (<>
             <Badge tone={t.session.status === "active" ? "good" : "warn"}>{t.session.status === "active" ? "Running" : "Paused"}</Badge>
-            <p className="num mt-2 text-4xl font-semibold tracking-tight">{formatClock(t.elapsed)}</p>
+            <p className={`num mt-2 font-display text-4xl font-semibold tracking-tight ${t.display.kind === "break" ? "text-warn" : ""}`}>{formatClock(t.display.seconds)}</p><p className="text-xs text-mute">{t.display.label}</p>
             <p className="mt-1 text-sm text-mute">{t.session.subject}{t.session.topic ? ` · ${t.session.topic}` : ""} · {t.session.activity}</p>
             <div className="mt-3 flex gap-2">
               {t.session.status === "active" ? <Button busy={t.busy} onClick={() => t.act("pause_session")}>Pause</Button> : <Button busy={t.busy} onClick={() => t.act("resume_session")}>Resume</Button>}

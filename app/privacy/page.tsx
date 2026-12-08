@@ -11,8 +11,9 @@ export default function Privacy() {
       <ul className="list-disc space-y-1 pl-5">
         <li>Account details: email address, display name and profile picture (from Google sign-in or that you enter).</li>
         <li>Study data you create: sessions, subjects, topics, durations, goals and your timezone.</li>
-        <li>Social data: friends, groups, study rooms, and chat messages sent in rooms.</li>
-        <li>Voice in study rooms is peer-to-peer audio between participants. We do not record or store it.</li>
+        <li>Social data: friends, groups and study rooms.</li>
+        <li>Chat messages (room chat, whispers and direct messages) are end-to-end encrypted in your browser. We store only ciphertext, your public key and a copy of your private key that is locked with a passphrase we never see, so we cannot read your messages.</li>
+        <li>Voice in study rooms is peer-to-peer, encrypted audio between participants; call setup data is encrypted too. We do not record or store it.</li>
       </ul>
       <h2 className="pt-2 text-base font-semibold">How it is used and shared</h2>
       <p>Data is used only to run the app: showing your statistics, leaderboards and profile to the people you are connected with (friends, and — unless you restrict it in Settings — friends of friends and group mates, who see totals only). We do not sell your data, show ads, or share it with third parties other than our infrastructure providers (Supabase for database and authentication, Vercel for hosting).</p>

@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { ChatPanel } from "@/components/ChatPanel";
 import { CopyLink } from "@/components/CopyLink";
 import { MeetCard } from "@/components/MeetCard";
+import { EncryptionGate } from "@/components/EncryptionGate";
 import { VoiceChat } from "@/components/VoiceChat";
+import { useRoomCrypto } from "@/lib/roomCrypto";
+import { useVoice } from "@/lib/voice";
 import { TimerCard } from "@/components/TimerCard";
 import { Avatar, Badge, Button, Card, ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { errMsg, rpc, useProfile, useToast } from "@/lib/hooks";
@@ -16,6 +19,9 @@ export default function RoomPage() {
   const { id } = useParams<{ id: string }>(); const router = useRouter(); const toast = useToast(); const { profile } = useProfile();
   const [state, setState] = useState<RoomState | null>(null); const [error, setError] = useState<string | null>(null); const [confirm, setConfirm] = useState<"leave" | "end" | null>(null); const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<{ text: string } | null>(null); const [, tick] = useState(0); const fetchedAt = useRef(0);
+
+  const voice = useVoice();
+  const rc = useRoomCrypto(id, profile.id, state?.room.status === "active");
 
   async function load() {
     try { const s = await rpc<RoomState>("room_state", { p_room: id }); fetchedAt.current = performance.now(); setState(s); setError(null); }
@@ -36,7 +42,7 @@ export default function RoomPage() {
 
   async function run(fn: "leave_room" | "end_room") {
     setBusy(true);
-    try { await rpc(fn, { p_room: id }); toast(fn === "end_room" ? "Room ended" : "You left the room"); if (fn === "leave_room") router.push("/rooms"); else load(); }
+    try { if (voice.roomId === id) await voice.leave(); await rpc(fn, { p_room: id }); toast(fn === "end_room" ? "Room ended" : "You left the room"); if (fn === "leave_room") router.push("/rooms"); else load(); }
     catch (e) { toast(errMsg(e), "err"); } finally { setBusy(false); setConfirm(null); }
   }
 
@@ -80,11 +86,11 @@ export default function RoomPage() {
               })}
             </ul>
           </Card>
-          <ChatPanel roomId={id} meId={profile.id} draft={draft} canSend={live && present.some((p) => p.user_id === profile.id)} names={Object.fromEntries(state.participants.map((p) => [p.user_id, p.display_name]))} />
+          <EncryptionGate><ChatPanel roomId={id} meId={profile.id} rc={rc} draft={draft} canSend={live && present.some((p) => p.user_id === profile.id)} members={state.participants.filter((p) => !p.left_at).concat(state.participants.filter((p) => p.left_at)).map((p) => ({ id: p.user_id, name: p.display_name, left: !!p.left_at }))} /></EncryptionGate>
         </div>
         <div className="space-y-4 lg:col-span-2">
           {live && <TimerCard roomId={id} />}
-          {live && <VoiceChat roomId={id} meId={profile.id} meName={profile.display_name} />}
+          {live && <VoiceChat roomId={id} roomName={room.name} />}
           {live && <MeetCard roomId={id} meetUrl={room.meet_url} isOwner={state.is_owner} />}
           {live && room.invite_code && <Card title="Invite friends"><CopyLink path={`/join/room/${room.invite_code}`} /></Card>}
         </div>

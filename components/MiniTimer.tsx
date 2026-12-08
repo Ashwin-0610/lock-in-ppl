@@ -1,7 +1,8 @@
 "use client";
 import { useEffect } from "react";
 import { Badge, Button } from "@/components/ui";
-import { rpc, useActiveSession, useQuery } from "@/lib/hooks";
+import { rpc, useQuery } from "@/lib/hooks";
+import { useActiveSession } from "@/lib/timer";
 import { formatClock, formatDuration } from "@/lib/time";
 import type { RoomSummary, Summary } from "@/lib/types";
 
@@ -18,8 +19,8 @@ export function MiniTimer() {
     <div className="min-h-screen bg-bg p-3 text-ink">
       {s ? (
         <>
-          <div className="flex items-center justify-between"><Badge tone={s.status === "active" ? "good" : "warn"}>{s.status === "active" ? "Running" : "Paused"}</Badge><span className="num text-xs text-mute">Today {summary.data ? formatDuration(summary.data.today_seconds) : "…"}</span></div>
-          <p className="num mt-1 text-4xl font-semibold tracking-tight">{formatClock(t.elapsed)}</p>
+          <div className="flex items-center justify-between"><Badge tone={s.status === "active" ? (s.phase === "work" ? "good" : "warn") : "neutral"}>{s.status === "active" ? (s.phase === "work" ? "Running" : "Break") : "Paused"}</Badge><span className="num text-xs text-mute">Today {summary.data ? formatDuration(summary.data.today_seconds) : "…"}</span></div>
+          <p className={`num mt-1 font-display text-4xl font-semibold tracking-tight ${t.display.kind === "break" ? "text-warn" : ""}`}>{formatClock(t.display.seconds)}</p><p className="text-[11px] text-mute">{t.display.label}{s.mode === "pomodoro" ? ` · ${s.pomo_completed} done` : ""}</p>
           <p className="truncate text-xs text-mute">{s.subject}{s.topic ? ` · ${s.topic}` : ""} · {s.activity}</p>
           <div className="mt-2 flex gap-2">
             {s.status === "active" ? <Button busy={t.busy} className="flex-1 py-1.5" onClick={() => t.act("pause_session")}>Pause</Button> : <Button busy={t.busy} className="flex-1 py-1.5" onClick={() => t.act("resume_session")}>Resume</Button>}

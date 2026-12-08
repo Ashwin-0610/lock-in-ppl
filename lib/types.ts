@@ -1,11 +1,13 @@
 export type Profile = {
   id: string; display_name: string; avatar_url: string | null; timezone: string; timezone_manual: boolean;
-  daily_goal_minutes: number; friend_code: string; custom_subjects: string[]; custom_activities: string[]; profile_visibility: "friends" | "extended"; created_at: string;
+  daily_goal_minutes: number; friend_code: string; custom_subjects: string[]; custom_activities: string[]; short_id: string; bio: string | null; profile_visibility: "friends" | "extended"; created_at: string;
 };
 export type Segment = { id: string; subject: string; topic: string | null; activity: string; started_at: string; ended_at: string | null };
 export type ActiveSession = {
   id: string; status: "active" | "paused"; subject: string; topic: string | null; activity: string; description: string | null;
   room_id: string | null; started_at: string; elapsed_seconds: number; segment_seconds: number; server_now: string; segments: Segment[];
+  mode: "stopwatch" | "countdown" | "pomodoro"; phase: "work" | "short" | "long"; phase_target_seconds: number | null; phase_remaining_seconds: number | null;
+  pomo_completed: number; pomo_every: number | null; pomo_work: number | null; pomo_short: number | null; pomo_long: number | null;
 };
 export type Summary = {
   today_seconds: number; week_seconds: number; month_seconds: number; total_seconds: number; avg_daily_seconds: number;

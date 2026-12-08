@@ -30,6 +30,17 @@ Private study tracking and competition for a group of friends: reliable timers, 
 - **Direct messages** (`/messages`): friends only, 500 chars, rate-limited, live, unread badge. Removing a friend stops messaging.
 - **Mini window**: sidebar button. Chrome/Edge open an always-on-top Picture-in-Picture window (timer, pause/resume/finish, today's total, room status); other browsers get a small popup (`/mini`) that other windows can cover.
 
+## Added in v4: timer modes, persistent voice, presence, panda, new Statistics, friend requests
+**Already deployed?** In the Supabase SQL editor run, in order: `0007_timer_modes.sql`, then `0008_friend_requests.sql` (and `0006_e2ee.sql` first if you have not run it). Then push the code.
+- **Timer modes**: Stopwatch, Countdown (finishes by itself) and Pomodoro (25/5/15, long break every 4 — all editable). State lives on the server (`phase_*` columns); expiries are applied at the exact instant they happened, even if the browser was closed. Breaks never create study segments; if you were away when a break ended, the next work interval waits for you instead of crediting unconfirmed time.
+- **Voice** is an app-level provider (`lib/voice.tsx`) mounted in the layout, so it stays connected while you navigate. Floating panel with mute / deafen / leave. *Muted* = mic off, you still hear; *Deafened* = you hear nobody and your mic is off. Closing the tab ends the call (a web page cannot keep a connection after it closes).
+- **Presence check** every 30 min (survives refreshes/tabs). "I'm taking a break" pauses the timer and excludes the time since the prompt came due; voice is never touched.
+- **Panda** reacts to the real timer state (working / break / paused / celebrating). Hide or minimise it on the panda or in Settings. **Celebrations**: short confetti + message + optional chime (Settings).
+- **Statistics**: dark dashboard — 7/30-day totals, streaks, active days, best day, 26-week heatmap, weekly hours, clickable daily breakdown with "Mark done". All from `my_activity`, `my_daily_totals`, `my_day_breakdown`.
+- **Friends**: every user has an ID like `LP-7K3M9QXA`. Add by ID → the other person gets a request and can accept or decline (declined senders wait 7 days). Profiles show bio, mutual friends, common groups, and an Add friend / Accept button where relevant. The old instant friend link was removed.
+- **Chat scroll fix**: the page jumped because `scrollIntoView` scrolled every scrollable ancestor (including the window). Chat and DMs now set `scrollTop` on their own box only, and only when you are near the bottom.
+- `/w` autocomplete: typing `/w` lists room members, filters as you type, arrow keys / Enter / Tab / Esc.
+
 ### One-click Google Meet setup (host's Google account)
 1. Google Cloud → *APIs & Services → Library* → enable **Google Meet REST API**.
 2. *OAuth consent screen / Data Access* → **Add scope** `https://www.googleapis.com/auth/meetings.space.created`.
@@ -79,7 +90,7 @@ npm install && npm run dev
 npm run typecheck && npm run lint && npm test && npm run build
 npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-away cluster, no Supabase required
 ```
-`test:db` applies all migrations to a scratch database and runs 145 behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
+`test:db` applies all migrations to a scratch database and runs 190+ behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
 
 ## Troubleshooting
 | Symptom | Fix |
