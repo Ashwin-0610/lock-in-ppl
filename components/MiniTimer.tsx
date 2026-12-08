@@ -2,6 +2,8 @@
 import { useEffect } from "react";
 import { Badge, Button } from "@/components/ui";
 import { rpc, useQuery } from "@/lib/hooks";
+import { PandaArt, usePandaState } from "@/components/Panda";
+import { usePref } from "@/lib/prefs";
 import { useActiveSession } from "@/lib/timer";
 import { formatClock, formatDuration } from "@/lib/time";
 import type { RoomSummary, Summary } from "@/lib/types";
@@ -13,10 +15,12 @@ export function MiniTimer() {
   const rooms = useQuery(() => rpc<RoomSummary[]>("my_rooms"), []);
   useEffect(() => { const i = setInterval(() => { summary.reload(true); rooms.reload(true); }, 30000); return () => clearInterval(i); }, []);
   useEffect(() => { summary.reload(true); }, [t.session?.status]);
+  const panda = usePandaState(); const [pandaPref] = usePref<"on" | "min" | "off">("panda", "on");
   const s = t.session; const live = (rooms.data ?? []).filter((r) => r.status === "active");
 
   return (
-    <div className="min-h-screen bg-bg p-3 text-ink">
+    <div className="relative min-h-screen bg-bg p-3 text-ink">
+      {pandaPref !== "off" && <div className="pointer-events-none absolute right-2 top-9" aria-hidden><PandaArt state={panda} size={68} /></div>}
       {s ? (
         <>
           <div className="flex items-center justify-between"><Badge tone={s.status === "active" ? (s.phase === "work" ? "good" : "warn") : "neutral"}>{s.status === "active" ? (s.phase === "work" ? "Running" : "Break") : "Paused"}</Badge><span className="num text-xs text-mute">Today {summary.data ? formatDuration(summary.data.today_seconds) : "…"}</span></div>

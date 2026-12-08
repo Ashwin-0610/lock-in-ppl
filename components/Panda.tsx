@@ -56,11 +56,15 @@ const LINES: Record<PandaState, string[]> = {
 };
 
 /** The companion that lives in the corner. Reflects the real timer / break / celebration state. */
-export function PandaCompanion() {
+export function usePandaState(): PandaState {
   const { session } = useActiveSession(); const { onBreak } = usePresence(); const { celebrating } = useCelebrate();
+  return celebrating ? "celebrate" : onBreak || (session?.status === "active" && session.phase !== "work") ? "break" : session?.status === "paused" ? "sleeping" : session?.status === "active" ? "working" : "idle";
+}
+
+export function PandaCompanion() {
+  const state = usePandaState();
   const [mode, setMode] = usePref<"on" | "min" | "off">("panda", "on");
   const [rolling, setRolling] = useState(false); const [bubble, setBubble] = useState<string | null>(null); const bt = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const state: PandaState = celebrating ? "celebrate" : onBreak || (session?.status === "active" && session.phase !== "work") ? "break" : session?.status === "paused" ? "sleeping" : session?.status === "active" ? "working" : "idle";
 
   useEffect(() => { if (state !== "working") return; const i = setInterval(() => { setRolling(true); setTimeout(() => setRolling(false), 1700); }, 28000 + Math.random() * 20000); return () => clearInterval(i); }, [state]);
   const say = (t: string) => { setBubble(t); if (bt.current) clearTimeout(bt.current); bt.current = setTimeout(() => setBubble(null), 2600); };
