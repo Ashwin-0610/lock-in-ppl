@@ -23,35 +23,36 @@
   color-scheme: light;
 }
 
-/* DARK THEME */
+
+/* DARK THEME - DEEP CHARCOAL */
 .dark {
-  --bg: 41 47 54;
-  --surface: 51 59 68;
-  --sunk: 59 66 76;
-  --line: 76 84 94;
+  --bg: 13 15 19;
+  --surface: 22 25 31;
+  --sunk: 30 34 42;
+  --line: 45 50 60;
 
   --ink: 255 242 241;
-  --mute: 183 184 187;
+  --mute: 155 161 171;
 
   --accent: 185 49 79;
   --accent-ink: 255 255 255;
 
   --warn: 226 166 91;
-  --good: 65 166 158;
+  --good: 33 131 128;
   --bad: 231 105 119;
 
   color-scheme: dark;
 }
 
-/* NAVY / STATISTICS THEME */
+/* STATISTICS THEME */
 .theme-navy {
-  --bg: 41 47 54;
-  --surface: 51 59 68;
-  --sunk: 59 66 76;
-  --line: 76 84 94;
+  --bg: 10 12 16;
+  --surface: 19 22 29;
+  --sunk: 27 31 40;
+  --line: 43 49 60;
 
   --ink: 255 242 241;
-  --mute: 183 184 187;
+  --mute: 155 161 171;
 
   --accent: 33 131 128;
   --accent-ink: 255 255 255;
@@ -60,15 +61,16 @@
   --good: 65 166 158;
   --bad: 231 105 119;
 
-  /* Statistics chart colors */
-  --h0: 41 47 54;
-  --h1: 126 61 78;
+  /* Chart colors */
+  --h0: 25 30 40;
+  --h1: 126 42 65;
   --h2: 185 49 79;
   --h3: 33 131 128;
   --h4: 91 190 177;
 
   color-scheme: dark;
 }
+
 
 html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-bg text-ink font-sans antialiased; }
