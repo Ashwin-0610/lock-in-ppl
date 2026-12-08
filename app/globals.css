@@ -1,26 +1,75 @@
 @tailwind base;
 @tailwind components;
+
 @tailwind utilities;
 
-:root {   /* "paper" — warm, quiet, study-desk */
-  --bg: 246 244 238; --surface: 255 254 250; --sunk: 237 234 225; --line: 224 220 208;
-  --ink: 30 35 31; --mute: 106 110 100; --accent: 46 110 78; --accent-ink: 255 255 255;
-  --warn: 178 108 18; --good: 38 128 88; --bad: 184 58 50;
+/* LIGHT THEME */
+:root {
+  --bg: 255 242 241;
+  --surface: 255 255 255;
+  --sunk: 248 226 225;
+  --line: 231 210 210;
+
+  --ink: 41 47 54;
+  --mute: 105 110 119;
+
+  --accent: 185 49 79;
+  --accent-ink: 255 255 255;
+
+  --warn: 185 49 79;
+  --good: 33 131 128;
+  --bad: 185 49 79;
+
   color-scheme: light;
 }
-.dark {   /* "night desk" */
-  --bg: 19 21 19; --surface: 27 30 27; --sunk: 36 40 36; --line: 51 56 50;
-  --ink: 235 237 229; --mute: 148 153 141; --accent: 126 192 146; --accent-ink: 12 22 15;
-  --warn: 228 170 82; --good: 126 192 146; --bad: 233 122 114;
+
+/* DARK THEME */
+.dark {
+  --bg: 41 47 54;
+  --surface: 51 59 68;
+  --sunk: 59 66 76;
+  --line: 76 84 94;
+
+  --ink: 255 242 241;
+  --mute: 183 184 187;
+
+  --accent: 185 49 79;
+  --accent-ink: 255 255 255;
+
+  --warn: 226 166 91;
+  --good: 65 166 158;
+  --bad: 231 105 119;
+
   color-scheme: dark;
 }
-.theme-navy {   /* Statistics dashboard */
-  --bg: 9 13 24; --surface: 16 22 37; --sunk: 24 32 52; --line: 36 46 70;
-  --ink: 232 237 247; --mute: 128 140 163; --accent: 76 141 255; --accent-ink: 8 12 24;
-  --warn: 228 170 82; --good: 57 211 83; --bad: 240 110 110;
-  --h0: 24 32 52; --h1: 14 68 41; --h2: 0 109 50; --h3: 38 166 65; --h4: 57 211 83;
+
+/* NAVY / STATISTICS THEME */
+.theme-navy {
+  --bg: 41 47 54;
+  --surface: 51 59 68;
+  --sunk: 59 66 76;
+  --line: 76 84 94;
+
+  --ink: 255 242 241;
+  --mute: 183 184 187;
+
+  --accent: 33 131 128;
+  --accent-ink: 255 255 255;
+
+  --warn: 226 166 91;
+  --good: 65 166 158;
+  --bad: 231 105 119;
+
+  /* Statistics chart colors */
+  --h0: 41 47 54;
+  --h1: 126 61 78;
+  --h2: 185 49 79;
+  --h3: 33 131 128;
+  --h4: 91 190 177;
+
   color-scheme: dark;
 }
+
 html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-bg text-ink font-sans antialiased; }
 .font-display { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: -0.01em; }
