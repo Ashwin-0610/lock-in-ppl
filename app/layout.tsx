@@ -5,7 +5,7 @@ import { ToastProvider } from "@/lib/hooks";
 export const metadata: Metadata = { title: { default: "Lock in ppl", template: "%s · Lock in ppl" }, description: "Private study tracking and competition for friends.", applicationName: "Lock in ppl" };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4f5f7" }, { media: "(prefers-color-scheme: dark)", color: "#0b0d11" }] };
 
-const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+const themeScript = `try{var d=document.documentElement,t=localStorage.getItem('lockin:theme'),k;if(!t){var o=localStorage.getItem('theme');t=(o==='dark'||(!o&&matchMedia('(prefers-color-scheme: dark)').matches))?'night':'paper'}k=(t==='night'||t==='classic-dark');if(t==='custom'){var c=localStorage.getItem('lockin:theme-css');if(c)d.style.cssText=c;k=localStorage.getItem('lockin:theme-dark')==='1'}d.setAttribute('data-theme',t);if(k)d.classList.add('dark')}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

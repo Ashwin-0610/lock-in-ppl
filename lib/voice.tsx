@@ -14,6 +14,24 @@ type Voice = {
 };
 const Ctx = createContext<Voice | null>(null);
 export function useVoice(): Voice { const c = useContext(Ctx); if (!c) throw new Error("VoiceProvider missing"); return c; }
+export type VoiceView = Pick<Voice, "roomId" | "roomName" | "status" | "muted" | "deafened" | "peers" | "speaking" | "selfId" | "meName" | "toggleMute" | "toggleDeafen" | "leave">;
+type Snap = Pick<VoiceView, "roomId" | "roomName" | "status" | "muted" | "deafened" | "peers" | "speaking" | "selfId" | "meName">;
+const EMPTY: Snap = { roomId: null, roomName: "", status: "idle", muted: false, deafened: false, peers: {}, speaking: {}, selfId: "", meName: "" };
+const BC = "lockin-voice";
+
+/** Voice state for any window. In the main app it is the live engine; in a separate mini popup it mirrors (and controls) the main window over BroadcastChannel. */
+export function useVoiceView(): VoiceView {
+  const live = useContext(Ctx); const [snap, setSnap] = useState<Snap>(EMPTY); const ch = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (live || typeof BroadcastChannel === "undefined") return;
+    const c = new BroadcastChannel(BC); ch.current = c; c.onmessage = (e) => { if (e.data && "roomId" in e.data) setSnap(e.data as Snap); }; c.postMessage({ cmd: "sync" });
+    return () => { c.close(); ch.current = null; };
+  }, [!!live]);
+  if (live) return live;
+  const send = (cmd: string) => ch.current?.postMessage({ cmd });
+  return { ...snap, toggleMute: () => send("mute"), toggleDeafen: () => send("deafen"), leave: async () => send("leave") };
+}
+
 const SPEAKING = 12;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -120,6 +138,17 @@ export function VoiceProvider({ meId, meName, children }: { meId: string; meName
     else { flags.current.deafened = false; setDeafened(false); audios.current.forEach((el) => { el.muted = false; }); applyMic(flags.current.prevMuted); }
     publish();
   }, [meName]);
+
+  // Mirror state to (and take commands from) a separate mini popup window.
+  const snap: Snap = { roomId, roomName, status, muted, deafened, peers, speaking, selfId: selfId.current, meName }; const snapRef = useRef(snap); snapRef.current = snap;
+  const bc = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const c = new BroadcastChannel(BC); bc.current = c;
+    c.onmessage = (e) => { const m = e.data?.cmd; if (m === "sync") c.postMessage(snapRef.current); else if (m === "mute") toggleMute(); else if (m === "deafen") toggleDeafen(); else if (m === "leave") void leave(); };
+    return () => { c.close(); bc.current = null; };
+  }, [toggleMute, toggleDeafen, leave]);
+  useEffect(() => { bc.current?.postMessage(snapRef.current); }, [roomId, roomName, status, muted, deafened, peers, speaking, meName]);
 
   // Browser lifecycle: closing the tab ends the call; in-site navigation does not touch it.
   useEffect(() => { const h = () => { void leave(); }; window.addEventListener("pagehide", h); return () => { window.removeEventListener("pagehide", h); void leave(); }; }, [leave]);

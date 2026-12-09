@@ -1,6 +1,5 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { PandaArt } from "@/components/Panda";
 import { Button } from "@/components/ui";
 import { useActiveSession } from "@/lib/timer";
 
@@ -54,7 +53,7 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
       {open && (
         <div role="dialog" aria-label="Presence check" className="fixed inset-x-3 top-3 z-[65] sm:left-auto sm:right-4 sm:top-4 sm:w-80">
           <div className="celebrate-pop-in flex gap-3 rounded-xl border border-line bg-surface p-4 shadow-xl">
-            <div className="shrink-0"><PandaArt state="idle" size={52} /></div>
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/15 text-xl" aria-hidden>👋</div>
             <div className="min-w-0 flex-1">
               <p className="font-display text-base font-semibold">Are you still here?</p>
               <p className="mt-0.5 text-xs text-mute">A quick check so idle time isn&apos;t counted as study.</p>

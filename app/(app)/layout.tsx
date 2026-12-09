@@ -5,12 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 import { CelebrationProvider } from "@/components/Celebration";
 import { GoalWatcher } from "@/components/GoalWatcher";
 import { MiniWindow } from "@/components/MiniWindow";
-import { PandaCompanion } from "@/components/Panda";
 import { PresenceProvider } from "@/components/PresenceCheck";
 import { Avatar, Button, ErrorNote, Icon, Loading, cn } from "@/components/ui";
 import { VoicePanel } from "@/components/VoicePanel";
 import { E2EEProvider } from "@/lib/e2ee";
 import { ProfileProvider, errMsg, rpc } from "@/lib/hooks";
+import { applyTheme } from "@/lib/theme";
 import { TimerProvider } from "@/lib/timer";
 import { getSupabase } from "@/lib/supabase/client";
 import { VoiceProvider } from "@/lib/voice";
@@ -29,9 +29,8 @@ const ALL = GROUPS.flatMap((g) => g.items); type Item = (typeof ALL)[number];
 
 function useTheme() {
   const [dark, setDark] = useState(false);
-  useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
-  const toggle = () => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); try { localStorage.setItem("theme", d ? "dark" : "light"); } catch { /* ignore */ } };
-  return { dark, toggle };
+  useEffect(() => { const f = () => setDark(document.documentElement.classList.contains("dark")); f(); window.addEventListener("lockin-theme", f); return () => window.removeEventListener("lockin-theme", f); }, []);
+  return { dark, toggle: () => applyTheme(dark ? "paper" : "night") };
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -106,7 +105,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </div>)}
           </nav>
         </div>
-        <VoicePanel /><PandaCompanion /><GoalWatcher />
+        <VoicePanel /><GoalWatcher />
       </VoiceProvider></PresenceProvider></TimerProvider></CelebrationProvider></E2EEProvider>
     </ProfileProvider>
   );

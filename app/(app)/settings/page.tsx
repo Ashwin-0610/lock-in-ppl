@@ -2,13 +2,14 @@
 import { useMemo, useState } from "react";
 import { Avatar, Badge, Button, Card, ErrorNote, Field, PageHeader } from "@/components/ui";
 import { errMsg, rpc, useProfile, useToast } from "@/lib/hooks";
+import { ThemePicker } from "@/components/ThemePicker";
 import { usePref } from "@/lib/prefs";
 
 export default function Settings() {
   const { profile, reload } = useProfile(); const toast = useToast();
   const [name, setName] = useState(profile.display_name); const [bio, setBio] = useState(profile.bio ?? ""); const [avatar, setAvatar] = useState(profile.avatar_url ?? "");
   const [tz, setTz] = useState(profile.timezone); const [goal, setGoal] = useState(String(profile.daily_goal_minutes));
-  const [vis, setVis] = useState(profile.profile_visibility); const [panda, setPanda] = usePref<"on" | "min" | "off">("panda", "on"); const [sound, setSound] = usePref("sound", true);
+  const [vis, setVis] = useState(profile.profile_visibility); const [sound, setSound] = usePref("sound", true);
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const zones = useMemo(() => { const z = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? []; return z.includes(tz) ? z : [tz, ...z]; }, [tz]);
 
@@ -36,11 +37,9 @@ export default function Settings() {
           <ErrorNote message={error} /><Button type="submit" busy={busy}>Save settings</Button>
         </form>
       </Card>
-      <Card className="mt-4" title="Companion and sounds">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Panda companion"><select className="field" value={panda} onChange={(e) => setPanda(e.target.value as "on" | "min" | "off")}><option value="on">Show</option><option value="min">Minimised</option><option value="off">Hidden</option></select></Field>
-          <Field label="Celebration sound"><select className="field" value={sound ? "on" : "off"} onChange={(e) => setSound(e.target.value === "on")}><option value="on">On</option><option value="off">Off</option></select></Field>
-        </div>
+      <Card title="Appearance" className="mt-4"><ThemePicker /></Card>
+      <Card className="mt-4" title="Sounds">
+        <Field label="Celebration sound"><select className="field sm:max-w-xs" value={sound ? "on" : "off"} onChange={(e) => setSound(e.target.value === "on")}><option value="on">On</option><option value="off">Off</option></select></Field>
         <p className="mt-2 text-xs text-mute">Saved on this device. Celebrations are purely visual — there are no points or rewards.</p>
       </Card>
       <Card className="mt-4" title="Your custom subjects and activities">

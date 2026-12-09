@@ -1,77 +1,36 @@
 @tailwind base;
 @tailwind components;
-
 @tailwind utilities;
 
-/* LIGHT THEME */
-:root {
-  --bg: 255 242 241;
-  --surface: 255 255 255;
-  --sunk: 248 226 225;
-  --line: 231 210 210;
-
-  --ink: 41 47 54;
-  --mute: 105 110 119;
-
-  --accent: 185 49 79;
-  --accent-ink: 255 255 255;
-
-  --warn: 185 49 79;
-  --good: 33 131 128;
-  --bad: 185 49 79;
-
+:root {   /* "paper" — warm, quiet, study-desk */
+  --bg: 246 244 238; --surface: 255 254 250; --sunk: 237 234 225; --line: 224 220 208;
+  --ink: 30 35 31; --mute: 106 110 100; --accent: 46 110 78; --accent-ink: 255 255 255;
+  --warn: 178 108 18; --good: 38 128 88; --bad: 184 58 50;
   color-scheme: light;
 }
-
-
-/* DARK THEME - DEEP CHARCOAL */
-.dark {
-  --bg: 13 15 19;
-  --surface: 22 25 31;
-  --sunk: 30 34 42;
-  --line: 45 50 60;
-
-  --ink: 255 242 241;
-  --mute: 155 161 171;
-
-  --accent: 185 49 79;
-  --accent-ink: 255 255 255;
-
-  --warn: 226 166 91;
-  --good: 33 131 128;
-  --bad: 231 105 119;
-
+.dark {   /* "night desk" */
+  --bg: 19 21 19; --surface: 27 30 27; --sunk: 36 40 36; --line: 51 56 50;
+  --ink: 235 237 229; --mute: 148 153 141; --accent: 126 192 146; --accent-ink: 12 22 15;
+  --warn: 228 170 82; --good: 126 192 146; --bad: 233 122 114;
   color-scheme: dark;
 }
-
-/* STATISTICS THEME */
-.theme-navy {
-  --bg: 10 12 16;
-  --surface: 19 22 29;
-  --sunk: 27 31 40;
-  --line: 43 49 60;
-
-  --ink: 255 242 241;
-  --mute: 155 161 171;
-
-  --accent: 33 131 128;
-  --accent-ink: 255 255 255;
-
-  --warn: 226 166 91;
-  --good: 65 166 158;
-  --bad: 231 105 119;
-
-  /* Chart colors */
-  --h0: 25 30 40;
-  --h1: 126 42 65;
-  --h2: 185 49 79;
-  --h3: 33 131 128;
-  --h4: 91 190 177;
-
+[data-theme="classic-light"] {   /* the original look */
+  --bg: 244 245 247; --surface: 255 255 255; --sunk: 237 239 243; --line: 222 226 233;
+  --ink: 20 24 31; --mute: 98 106 121; --accent: 44 82 232; --accent-ink: 255 255 255;
+  --warn: 190 112 8; --good: 18 130 86; --bad: 196 48 48; color-scheme: light;
+}
+[data-theme="classic-dark"] {
+  --bg: 11 13 17; --surface: 19 22 28; --sunk: 28 32 40; --line: 41 46 57;
+  --ink: 236 239 244; --mute: 139 147 162; --accent: 118 146 255; --accent-ink: 9 13 30;
+  --warn: 236 164 60; --good: 76 200 142; --bad: 242 112 112; color-scheme: dark;
+}
+.theme-navy {   /* Statistics dashboard */
+  --bg: 9 13 24; --surface: 16 22 37; --sunk: 24 32 52; --line: 36 46 70;
+  --ink: 232 237 247; --mute: 128 140 163; --accent: 76 141 255; --accent-ink: 8 12 24;
+  --warn: 228 170 82; --good: 57 211 83; --bad: 240 110 110;
+  --h0: 24 32 52; --h1: 14 68 41; --h2: 0 109 50; --h3: 38 166 65; --h4: 57 211 83;
   color-scheme: dark;
 }
-
-
 html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-bg text-ink font-sans antialiased; }
 .font-display { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: -0.01em; }
@@ -83,32 +42,16 @@ body { @apply bg-bg text-ink font-sans antialiased; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50; }
 }
 
-/* ── Panda companion ── */
-@keyframes wander { 0%{transform:translateX(0) scaleX(1)} 46%{transform:translateX(150px) scaleX(1)} 50%{transform:translateX(150px) scaleX(-1)} 96%{transform:translateX(0) scaleX(-1)} 100%{transform:translateX(0) scaleX(1)} }
-@keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2.5px)} }
-@keyframes swing { 0%,100%{transform:rotate(14deg)} 50%{transform:rotate(-14deg)} }
-@keyframes rollover { to { transform: rotate(360deg) } }
-@keyframes jump { 0%,100%{transform:translateY(0)} 40%{transform:translateY(-26px)} 55%{transform:translateY(-26px)} }
-@keyframes chomp { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(.45)} }
-@keyframes breathe { 0%,100%{transform:scale(1)} 50%{transform:scale(1.035)} }
-@keyframes blink { 0%,92%,100%{transform:scaleY(1)} 96%{transform:scaleY(.1)} }
-@keyframes floatz { 0%{opacity:0;transform:translate(0,4px)} 30%{opacity:1} 100%{opacity:0;transform:translate(8px,-14px)} }
-@keyframes nibble { 0%,100%{transform:translateY(0) rotate(-18deg)} 50%{transform:translateY(-2px) rotate(-14deg)} }
+
 @keyframes confetti { 0%{transform:translate(0,0) rotate(0);opacity:1} 100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0} }
 @keyframes pop { 0%{transform:translateY(8px) scale(.9);opacity:0} 15%{transform:none;opacity:1} 85%{opacity:1} 100%{opacity:0} }
-.panda-wander { animation: wander 18s linear infinite; }
-.panda-bob { animation: bob .6s ease-in-out infinite; }
-.panda-leg-l { animation: swing .6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
-.panda-leg-r { animation: swing .6s ease-in-out infinite reverse; transform-box: fill-box; transform-origin: 50% 0; }
-.panda-roll { animation: rollover .8s ease-in-out 2; transform-origin: 60px 78px; }
-.panda-jump { animation: jump .7s ease-in-out infinite; }
-.panda-chomp { animation: chomp .5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
-.panda-breathe { animation: breathe 3.2s ease-in-out infinite; transform-origin: 60px 100px; }
-.panda-blink { animation: blink 5s infinite; transform-box: fill-box; transform-origin: 50% 50%; }
-.panda-z { animation: floatz 2.6s ease-in-out infinite; }
-.panda-nibble { animation: nibble .5s ease-in-out infinite; transform-origin: 70px 56px; }
+@keyframes slidein { from { transform: translateY(-10px); opacity: 0 } to { transform: none; opacity: 1 } }
 .confetti-piece { position: absolute; left: 50%; top: 38%; width: 8px; height: 12px; border-radius: 2px; animation: confetti 1.9s cubic-bezier(.2,.7,.3,1) forwards; }
 .celebrate-pop { animation: pop 3s ease-out forwards; }
-@media (prefers-reduced-motion: reduce) { .confetti-piece { display: none; } }
-@keyframes slidein { from { transform: translateY(-10px); opacity: 0 } to { transform: none; opacity: 1 } }
 .celebrate-pop-in { animation: slidein .25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .confetti-piece { display: none; } }
+/* Mini window: media queries run against the mini window's own size, so it adapts as you resize it. */
+.mini-clock { font-size: clamp(1.9rem, 17vw, 4.2rem); line-height: 1; }
+@media (max-height: 230px) { .mini-hide-short { display: none !important; } }
+@media (max-width: 250px) { .mini-hide-narrow { display: none !important; } }
+@media (min-width: 440px) { .mini-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; } }

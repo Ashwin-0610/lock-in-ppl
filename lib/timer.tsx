@@ -15,7 +15,7 @@ export function useActiveSession(): Timer { const c = useContext(Ctx); if (!c) t
 const changed = () => window.dispatchEvent(new Event("study-changed"));
 
 /**
- * One shared timer for the whole app (dashboard, study page, mini window, panda…). The server is the source of truth:
+ * One shared timer for the whole app (dashboard, study page, mini window…). The server is the source of truth:
  * the browser shows `server value at last fetch + monotonic time since`, and re-syncs on focus, visibility and every minute.
  * Phase changes (countdown end, pomodoro work↔break) are applied by the server; the client only asks for a refresh when a phase hits zero.
  */

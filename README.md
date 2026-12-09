@@ -35,11 +35,14 @@ Private study tracking and competition for a group of friends: reliable timers, 
 - **Timer modes**: Stopwatch, Countdown (finishes by itself) and Pomodoro (25/5/15, long break every 4 — all editable). State lives on the server (`phase_*` columns); expiries are applied at the exact instant they happened, even if the browser was closed. Breaks never create study segments; if you were away when a break ended, the next work interval waits for you instead of crediting unconfirmed time.
 - **Voice** is an app-level provider (`lib/voice.tsx`) mounted in the layout, so it stays connected while you navigate. Floating panel with mute / deafen / leave. *Muted* = mic off, you still hear; *Deafened* = you hear nobody and your mic is off. Closing the tab ends the call (a web page cannot keep a connection after it closes).
 - **Presence check** every 30 min (survives refreshes/tabs). "I'm taking a break" pauses the timer and excludes the time since the prompt came due; voice is never touched.
-- **Panda** reacts to the real timer state (working / break / paused / celebrating). Hide or minimise it on the panda or in Settings. **Celebrations**: short confetti + message + optional chime (Settings).
+- **Themes**: Paper, Night desk, the original Classic light/dark, or your own colours (Settings → Appearance). **Celebrations**: short confetti + message + optional chime (Settings).
 - **Statistics**: dark dashboard — 7/30-day totals, streaks, active days, best day, 26-week heatmap, weekly hours, clickable daily breakdown with "Mark done". All from `my_activity`, `my_daily_totals`, `my_day_breakdown`.
 - **Friends**: every user has an ID like `LP-7K3M9QXA`. Add by ID → the other person gets a request and can accept or decline (declined senders wait 7 days). Profiles show bio, mutual friends, common groups, and an Add friend / Accept button where relevant. The old instant friend link was removed.
 - **Chat scroll fix**: the page jumped because `scrollIntoView` scrolled every scrollable ancestor (including the window). Chat and DMs now set `scrollTop` on their own box only, and only when you are near the bottom.
 - `/w` autocomplete: typing `/w` lists room members, filters as you type, arrow keys / Enter / Tab / Esc.
+
+### Mini window
+Sidebar → *Mini window*: timer controls, today's total and **voice controls** (mute / deafen / leave + who is in the call). It is resizable, adapts its layout to its size and remembers it. Chrome/Edge: always-on-top Picture-in-Picture window. Other browsers: a small popup that talks to the main window over BroadcastChannel (keep the main tab open — it owns the voice connection).
 
 ### One-click Google Meet setup (host's Google account)
 1. Google Cloud → *APIs & Services → Library* → enable **Google Meet REST API**.
