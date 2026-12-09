@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { BadgeCollection } from "@/components/BadgeCollection";
+import { BadgeMark } from "@/components/BadgeMark";
 import { Avatar, Badge, Button, Card, Empty, LinkButton, Loading, Stat, cn } from "@/components/ui";
 import { errMsg, rpc, useQuery, useToast } from "@/lib/hooks";
 import { formatDuration } from "@/lib/time";
@@ -9,6 +11,7 @@ import type { Summary } from "@/lib/types";
 
 type ProfileView = {
   id: string; display_name: string; avatar_url: string | null; bio: string | null; short_id: string; relation: "self" | "friend" | "friend_of_friend" | "group_member"; goal_minutes: number; joined: string;
+  featured_badge: { id: string; icon: string; name: string } | null; badges: { id: string; name: string; description: string; icon: string }[];
   friend_state: "self" | "friends" | "sent" | "received" | "none"; request_id: string | null; mutual_count: number; common_groups: string[];
   stats: Summary & { days_studied: number; goals_met: number }; daily: { day: string; seconds: number }[];
   friends: { id: string; display_name: string; avatar_url: string | null; viewable: boolean; mutual: boolean }[];
@@ -29,7 +32,7 @@ export default function ProfilePage() {
       <Card className="flex flex-wrap items-center gap-4 sm:gap-5">
         <Avatar name={p.display_name} url={p.avatar_url} size={72} />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl font-semibold">{p.display_name}</h1>
+          <h1 className="font-display text-2xl font-semibold">{p.display_name}<BadgeMark icon={p.featured_badge?.icon} name={p.featured_badge?.name} /></h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-mute"><Badge tone={p.relation === "self" ? "accent" : "neutral"}>{REL[p.relation]}</Badge>
             <button onClick={copyId} title="Copy ID" className="num rounded bg-sunk px-1.5 py-0.5 font-mono text-xs text-ink hover:bg-line">{p.short_id}</button>Joined {new Date(p.joined).toLocaleDateString()}</p>
           {p.bio && <p className="mt-2 text-sm">{p.bio}</p>}
@@ -50,6 +53,11 @@ export default function ProfilePage() {
         <Stat label="All-time" value={formatDuration(s.total_seconds)} sub={`${s.days_studied} study days in the last 30`} />
         <Stat label="Streak" value={`${s.streak} day${s.streak === 1 ? "" : "s"}`} sub={`Consistency ${s.consistency_score}/100`} />
       </div>
+
+      {p.friend_state === "self" ? <BadgeCollection onChange={() => q.reload(true)} /> : (
+        <Card className="mt-4" title={`Badges · ${p.badges.length}`}>
+          {p.badges.length === 0 ? <p className="text-sm text-mute">No badges unlocked yet.</p> : <div className="flex flex-wrap gap-2">{p.badges.map((b) => <span key={b.id} title={`${b.name} — ${b.description}`} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm ${p.featured_badge?.id === b.id ? "border-accent bg-accent/10" : "border-line"}`}><span aria-hidden>{b.icon}</span>{b.name}</span>)}</div>}
+        </Card>)}
 
       <Card className="mt-4" title="Last 14 days">
         <div className="flex h-32 items-end gap-1.5" role="img" aria-label="Daily study time for the last 14 days">

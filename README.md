@@ -112,3 +112,12 @@ npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-
 - Avatars are URLs (Google photo is imported automatically); no file uploads.
 - PWA-ready (manifest + icon, installable); no offline mode or service worker.
 - Groups have no member-removal tool; reset the invite link and recreate if needed.
+
+## Added in v5: achievements, badges, recap, exams, sharing, notifications
+**Run in order after 0008:** `0009_achievements_badges.sql`, `0010_exams_sharing.sql` (or paste `supabase/setup.sql` on a fresh project).
+- **Room achievements** (50 / 100 / 500 / 1,000 collective hours): unlock automatically from study time recorded in the room, exactly once, with a notification to members and per-member contribution bars.
+- **Badges**: 18 milestone/streak/session/goal/social badges, awarded only by the server. Feature one on your profile; it shows next to your name in rooms and on leaderboards.
+- **Weekly recap** (`/recap`): totals, sessions, best day, top subjects, daily breakdown, goals, personal records, comparison with the previous week — computed in your timezone from real records.
+- **Exams** (`/exams`): countdown, progress, private targets, shared checklist. Visibility: only me / friends / selected groups. Group pages (`/groups/<id>`) have Activity (shared milestones + reactions), Exams and Members.
+- **Privacy**: sharing exposes only the exam (name, subject, date, description) or the badge + message. Progress, targets, goals and study time stay private; leaving a group removes what you shared into it.
+- **Notifications** (`/notifications`, bell badge, realtime toasts): room achievements, badges, shared exams/milestones, reactions, weekly recap, exam reminders (7 days, 24 hours, 3 hours). Reminders are generated when the app is open — there is no push while it is closed.

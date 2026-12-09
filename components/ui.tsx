@@ -27,6 +27,8 @@ const PATHS: Record<string, string> = {
   headphones: "M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1v-5zM20 14h-3v6h2a1 1 0 001-1v-5z",
   headphonesoff: "M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1v-5zM20 14h-3v6h2a1 1 0 001-1v-5zM3 3l18 18",
   phone: "M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z",
+  bell: "M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   chevup: "M6 15l6-6 6 6", chevdown: "M6 9l6 6 6-6",
   pip: "M3 5h18v14H3zM12 12h7v5h-7z",
 };

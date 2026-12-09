@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CopyLink } from "@/components/CopyLink";
+import { MilestoneFeed } from "@/components/MilestoneFeed";
 import { Avatar, Badge, Button, Card, Empty, ErrorNote, Field, Icon, Loading, PageHeader, Tabs } from "@/components/ui";
 import { errMsg, rpc, useProfile, useQuery, useToast } from "@/lib/hooks";
 import { getSupabase } from "@/lib/supabase/client";
@@ -26,7 +27,7 @@ function Person({ p, sub, children }: { p: { user_id?: string; id?: string; disp
 export default function Friends() {
   const { profile } = useProfile(); const toast = useToast();
   const friends = useQuery(() => rpc<Friend[]>("my_friends"), []); const reqs = useQuery(() => rpc<Reqs>("my_friend_requests"), []);
-  const [tab, setTab] = useState<"friends" | "requests" | "add">("friends"); const [removing, setRemoving] = useState<string | null>(null);
+  const [tab, setTab] = useState<"friends" | "requests" | "activity" | "add">("friends"); const [removing, setRemoving] = useState<string | null>(null);
   const [id, setId] = useState(""); const [found, setFound] = useState<Found | null | undefined>(undefined); const [busy, setBusy] = useState<string | null>(null); const [error, setError] = useState<string | null>(null);
   const incoming = reqs.data?.incoming ?? []; const outgoing = reqs.data?.outgoing ?? [];
 
@@ -46,7 +47,7 @@ export default function Friends() {
 
   return (
     <>
-      <PageHeader title="Friends" subtitle="Add people by their ID. They must accept before you are connected." action={<Tabs value={tab} onChange={setTab} options={[{ value: "friends", label: `Friends${friends.data ? ` ${friends.data.length}` : ""}` }, { value: "requests", label: `Requests${incoming.length ? ` · ${incoming.length}` : ""}` }, { value: "add", label: "Add friend" }]} />} />
+      <PageHeader title="Friends" subtitle="Add people by their ID. They must accept before you are connected." action={<Tabs value={tab} onChange={setTab} options={[{ value: "friends", label: `Friends${friends.data ? ` ${friends.data.length}` : ""}` }, { value: "requests", label: `Requests${incoming.length ? ` · ${incoming.length}` : ""}` }, { value: "activity", label: "Activity" }, { value: "add", label: "Add friend" }]} />} />
 
       {tab === "friends" && (
         <Card>
@@ -74,6 +75,8 @@ export default function Friends() {
           </Card>
         </div>
       )}
+
+      {tab === "activity" && <Card title="Friends' milestones"><MilestoneFeed fn="friends_feed" empty="When a friend shares a milestone with their friends, it shows up here." /></Card>}
 
       {tab === "add" && (
         <div className="grid gap-4 md:grid-cols-2">

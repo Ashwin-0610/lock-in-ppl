@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CelebrationProvider } from "@/components/Celebration";
+import { NotificationWatcher } from "@/components/NotificationWatcher";
 import { GoalWatcher } from "@/components/GoalWatcher";
 import { MiniWindow } from "@/components/MiniWindow";
 import { PresenceProvider } from "@/components/PresenceCheck";
@@ -19,11 +20,12 @@ import type { Profile } from "@/lib/types";
 const GROUPS = [
   { label: "Study", items: [
     { href: "/dashboard", label: "Dashboard", icon: "home", main: true }, { href: "/study", label: "Study", icon: "timer", main: true },
-    { href: "/timeline", label: "Timeline", icon: "list" }, { href: "/stats", label: "Statistics", icon: "chart" } ] },
+    { href: "/timeline", label: "Timeline", icon: "list" }, { href: "/stats", label: "Statistics", icon: "chart" },
+    { href: "/recap", label: "Weekly recap", icon: "chart" }, { href: "/exams", label: "Exams", icon: "calendar" } ] },
   { label: "Together", items: [
     { href: "/rooms", label: "Rooms", icon: "room", main: true }, { href: "/messages", label: "Messages", icon: "chat", main: true },
     { href: "/leaderboard", label: "Leaderboard", icon: "trophy" }, { href: "/friends", label: "Friends", icon: "friend" }, { href: "/groups", label: "Groups", icon: "users" } ] },
-  { label: "You", items: [{ href: "/profile", label: "Profile", icon: "friend" }, { href: "/settings", label: "Settings", icon: "gear" }] },
+  { label: "You", items: [{ href: "/notifications", label: "Notifications", icon: "bell" }, { href: "/profile", label: "Profile", icon: "friend" }, { href: "/settings", label: "Settings", icon: "gear" }] },
 ];
 const ALL = GROUPS.flatMap((g) => g.items); type Item = (typeof ALL)[number];
 
@@ -35,7 +37,7 @@ function useTheme() {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter(); const path = usePathname();
-  const [profile, setProfile] = useState<Profile | null>(null); const [error, setError] = useState<string | null>(null); const [more, setMore] = useState(false); const [unread, setUnread] = useState(0); const [reqs, setReqs] = useState(0);
+  const [profile, setProfile] = useState<Profile | null>(null); const [error, setError] = useState<string | null>(null); const [more, setMore] = useState(false); const [unread, setUnread] = useState(0); const [reqs, setReqs] = useState(0); const [notif, setNotif] = useState(0);
   const { dark, toggle } = useTheme();
 
   const load = useCallback(async () => {
@@ -56,10 +58,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!profile) return; refreshUnread(); const sb = getSupabase();
     const ch = sb.channel(`dm-${profile.id}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${profile.id}` }, refreshUnread).subscribe();
+    const refreshNotif = () => { rpc<number>("unread_notification_count").then(setNotif).catch(() => {}); }; refreshNotif(); window.addEventListener("notifications-changed", refreshNotif); const ni = setInterval(refreshNotif, 45000);
     const refreshReqs = () => { rpc<number>("friend_request_count").then(setReqs).catch(() => {}); }; refreshReqs();
     const rc = sb.channel(`fr-${profile.id}`).on("postgres_changes", { event: "*", schema: "public", table: "friend_requests" }, refreshReqs).subscribe();
     const i = setInterval(() => { refreshUnread(); refreshReqs(); }, 30000); window.addEventListener("dm-changed", refreshUnread); window.addEventListener("friends-changed", refreshReqs);
-    return () => { sb.removeChannel(ch); sb.removeChannel(rc); clearInterval(i); window.removeEventListener("dm-changed", refreshUnread); window.removeEventListener("friends-changed", refreshReqs); };
+    return () => { sb.removeChannel(ch); sb.removeChannel(rc); clearInterval(i); window.removeEventListener("dm-changed", refreshUnread); window.removeEventListener("friends-changed", refreshReqs); window.removeEventListener("notifications-changed", refreshNotif); clearInterval(ni); };
   }, [profile?.id]);
 
   async function signOut() { await getSupabase().auth.signOut(); router.replace("/login"); router.refresh(); }
@@ -67,7 +70,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!profile) return <Loading />;
 
   const isActive = (n: Item) => path === n.href || path.startsWith(n.href + "/") || (n.href === "/profile" && path.startsWith("/u/"));
-  const badge = (n: Item) => n.href === "/friends" && reqs > 0 ? <span className="num rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-ink">{reqs}</span> : n.href === "/messages" && unread > 0 ? <span className="num rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-ink">{unread}</span> : null;
+  const badge = (n: Item) => n.href === "/notifications" && notif > 0 ? <span className="num rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-ink">{notif}</span> : n.href === "/friends" && reqs > 0 ? <span className="num rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-ink">{reqs}</span> : n.href === "/messages" && unread > 0 ? <span className="num rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-ink">{unread}</span> : null;
 
   return (
     <ProfileProvider value={{ profile, reload: load }}>
@@ -95,7 +98,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               {ALL.filter((n) => n.main).map((n) => (
                 <Link key={n.href} href={n.href} aria-current={isActive(n) ? "page" : undefined} className={cn("relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", isActive(n) ? "text-accent" : "text-mute")}>
                   <Icon name={n.icon} />{n.label}{n.href === "/messages" && unread > 0 && <span className="absolute right-[22%] top-1 h-2 w-2 rounded-full bg-accent" />}</Link>))}
-              <button onClick={() => setMore((m) => !m)} className={cn("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", more ? "text-accent" : "text-mute")} aria-expanded={more}><Icon name="more" />More</button>
+              <button onClick={() => setMore((m) => !m)} className={cn("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", more ? "text-accent" : "text-mute")} aria-expanded={more}><span className="relative"><Icon name="more" />{notif > 0 && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-accent" />}</span>More</button>
             </div>
             {more && (
               <div className="grid grid-cols-2 gap-1 border-t border-line p-3">
@@ -105,7 +108,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </div>)}
           </nav>
         </div>
-        <VoicePanel /><GoalWatcher />
+        <VoicePanel /><GoalWatcher /><NotificationWatcher />
       </VoiceProvider></PresenceProvider></TimerProvider></CelebrationProvider></E2EEProvider>
     </ProfileProvider>
   );
