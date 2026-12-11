@@ -65,7 +65,7 @@ export default function NotesPage() {
     if (!list?.length) return; setBusy("Uploading…");
     try { const r = await uploadVault(Array.from(list), files ?? [], (d, t) => setBusy(`Uploading ${d} of ${t}…`)); toast(`${r.added} added${r.unchanged ? `, ${r.unchanged} already up to date` : ""}${r.skipped ? `, ${r.skipped} skipped (hidden, too large or not .md/.pdf/image)` : ""}`); await load(); } catch (e) { toast(errMsg(e), "err"); await load(); } finally { setBusy(null); if (picker.current) picker.current.value = ""; }
   }
-  async function wipe() { if (!confirm("Remove all your notes from Lock in ppl? Your original files are not touched.")) return; try { await removeNotes(null); setSel(null); setUrls({}); await load(); } catch (e) { toast(errMsg(e), "err"); } }
+  async function wipe() { if (!confirm("Remove all your notes from Luma? Your original files are not touched.")) return; try { await removeNotes(null); setSel(null); setUrls({}); await load(); } catch (e) { toast(errMsg(e), "err"); } }
   const toggle = (p: string) => setOpen((o) => { const n = new Set(o); n.has(p) ? n.delete(p) : n.add(p); return n; });
   const results = q.trim() ? found : null;
 

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase/client";
-import { Button, ErrorNote, Field, Icon } from "@/components/ui";
+import { Button, ErrorNote, Field } from "@/components/ui";
 import { errMsg } from "@/lib/hooks";
 import { isSafeNext } from "@/lib/time";
 
@@ -48,7 +48,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-5 py-10">
-      <div className="mb-8 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-accent-ink"><Icon name="lock" /></span><div><h1 className="text-xl font-semibold tracking-tight">Lock in ppl</h1><p className="text-sm text-mute">Study together. Stay consistent.</p></div></div>
+      <div className="mb-8 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#0b0d11]"><img src="/logo-icon.png" alt="" className="h-6 w-6" /></span><div><h1 className="text-xl font-semibold tracking-tight">Luma</h1><p className="text-sm text-mute">Study together. Stay consistent.</p></div></div>
       <h2 className="mb-4 text-lg font-semibold">{mode === "signin" ? "Sign in" : mode === "signup" ? "Create your account" : "Reset your password"}</h2>
       <form onSubmit={submit} className="space-y-3">
         {mode === "signup" && <Field label="Display name"><input className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="How friends will see you" autoComplete="nickname" /></Field>}

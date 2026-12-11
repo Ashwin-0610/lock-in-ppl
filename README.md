@@ -1,4 +1,4 @@
-# Lock in ppl
+# Luma
 
 Private study tracking and competition for a group of friends: reliable timers, manual logging, activity segments, friends/groups, leaderboards (hours + consistency), statistics and live shared study rooms.
 
@@ -83,8 +83,8 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 ### 2. GitHub
 Create an empty repository, then from this folder:
 ```bash
-git init && git add . && git commit -m "Lock in ppl"
-git branch -M main && git remote add origin https://github.com/YOU/lock-in-ppl.git && git push -u origin main
+git init && git add . && git commit -m "Luma"
+git branch -M main && git remote add origin https://github.com/Ashwin-0610/Luma.git && git push -u origin main
 ```
 
 ### 3. Vercel
