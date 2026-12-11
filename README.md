@@ -2,7 +2,7 @@
 
 Private study tracking and competition for a group of friends: reliable timers, manual logging, activity segments, friends/groups, leaderboards (hours + consistency), statistics and live shared study rooms.
 
-**Stack:** Next.js 14 (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, Auth, Realtime) · Vercel. No other services. The Supabase **service-role key is never used**.
+**Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, Auth, Realtime) · Vercel. No other services. The Supabase **service-role key is never used**.
 
 ## How it works (short)
 - All timer logic lives in Postgres functions (`supabase/migrations/0002_functions.sql`). Start/pause/resume/switch/finish stamp **server time**; the browser clock is never trusted. The page only displays `server elapsed + monotonic time since the last fetch` and re-syncs on focus/visibility/every 60 s.
@@ -103,6 +103,8 @@ git branch -M main && git remote add origin https://github.com/YOU/lock-in-ppl.g
 A custom domain is optional: add it in Vercel → Domains, then update the Supabase Site/Redirect URLs.
 
 ## Local development (optional)
+Needs Node 22 or newer (also check the Node version in Vercel → Settings).
+
 ```bash
 cp .env.example .env.local   # fill in the two values
 npm install && npm run dev

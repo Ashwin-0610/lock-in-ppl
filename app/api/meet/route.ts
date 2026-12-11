@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 // Creates a Google Meet space as the *host's* Google account. The access token comes from the host's own consent
 // popup (scope meetings.space.created), is used once, and is never stored.
 export async function POST(req: Request) {
-  const { data: { user } } = await getServerSupabase().auth.getUser();
+  const { data: { user } } = await (await getServerSupabase()).auth.getUser();
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   const token = body?.token;

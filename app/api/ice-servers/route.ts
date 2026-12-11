@@ -5,7 +5,7 @@ const FALLBACK = { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478"] }] };
 
 // WebRTC servers for room voice. TURN credentials (optional) stay on the server and are issued short-lived.
 export async function GET() {
-  const { data: { user } } = await getServerSupabase().auth.getUser();
+  const { data: { user } } = await (await getServerSupabase()).auth.getUser();
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
   const keyId = process.env.CLOUDFLARE_TURN_KEY_ID, token = process.env.CLOUDFLARE_TURN_API_TOKEN;
   if (!keyId || !token) return Response.json(FALLBACK);
