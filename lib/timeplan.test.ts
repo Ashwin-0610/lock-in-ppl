@@ -41,7 +41,8 @@ describe("schedule", () => {
   it("subject fractions and rotation", () => {
     const p = jee(); p.syllabuses[0].subjects[0].hours_daily_frac = 0.75; p.syllabuses[0].subjects[1].hours_daily_frac = 0.25;
     const s = computeSchedule(p, MON, 1)["2026-12-07"]; expect(s.filter((b) => b.subject_id === "phy").reduce((a, b) => a + b.hours, 0)).toBeCloseTo(4.5, 1);
-    p.day_rotation = { syl: { monday: "mat" } }; const r = computeSchedule(p, MON, 1)["2026-12-07"]; expect(new Set(r.map((b) => b.subject_id))).toEqual(new Set(["mat"]));
+    p.day_rotation = { syl: { monday: "mat" } }; p.syllabuses[0].subjects[1].chapters[0].hours_learn = 20; // enough Maths to fill the day, otherwise spare hours spill into Physics by design
+    const r = computeSchedule(p, MON, 1)["2026-12-07"]; expect(new Set(r.map((b) => b.subject_id))).toEqual(new Set(["mat"]));
   });
 });
 
@@ -66,8 +67,8 @@ describe("tracking", () => {
     expect(exportPlan(e, rows).time_log["2026-12-07"].entries.length).toBe(2);
   });
   it("subtopics fill in order and finish the chapter", () => {
-    const ch = { id: "c", name: "C", subtopics: [{ id: "a", name: "A", hours_learn: 1 }, { id: "b", name: "B", hours_learn: 2 }] };
-    expect(creditHours(ch, 2)).toBe(2); expect(ch.subtopics[0].status).toBe("done"); expect(ch.subtopics[1].hours_spent).toBe(1); expect((ch as { status?: string }).status).toBe("learning");
+    const ch: Parameters<typeof creditHours>[0] = { id: "c", name: "C", subtopics: [{ id: "a", name: "A", hours_learn: 1 }, { id: "b", name: "B", hours_learn: 2 }] };
+    expect(creditHours(ch, 2)).toBe(2); expect(ch.subtopics![0].status).toBe("done"); expect(ch.subtopics![1].hours_spent).toBe(1); expect((ch as { status?: string }).status).toBe("learning");
     expect(creditHours(ch, 5)).toBe(1); expect((ch as { status?: string }).status).toBe("done");
   });
   it("normalizePlan repairs garbage", () => { const p = normalizePlan({ syllabuses: [{ id: "s", subjects: "nope" }, null], holidays: "x", day_config: 5 }); expect(p.syllabuses[0].subjects).toEqual([]); expect(p.holidays).toEqual([]); expect(ds(MON)).toBe("2026-12-07"); });

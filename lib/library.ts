@@ -50,7 +50,7 @@ export async function importDeck(header: DeckHeader, cards: Card[], onProgress?:
   const slim = cards.map((c) => ({ id: c.id, q: c.q, a: c.a, topic: c.topic, chapter: c.chapter, image_q: c.image_q, image_a: c.image_a, interval: c.interval, reps: c.reps, ease: c.ease, last_review: c.last_review }));
   const parts = chunks(slim, 2500); if (!parts.length) parts.push([]);
   for (const part of parts) {
-    const r = await rpc<{ deck_id: string; imported: number }>("import_deck", { p_name: header.name, p_subject: header.subject ?? "", p_header: headerForStore(header), p_cards: part, p_deck: deck }); deck = r.deck_id; n += r.imported; onProgress?.(n, cards.length);
+    const r: { deck_id: string; imported: number } = await rpc<{ deck_id: string; imported: number }>("import_deck", { p_name: header.name, p_subject: header.subject ?? "", p_header: headerForStore(header), p_cards: part, p_deck: deck }); deck = r.deck_id; n += r.imported; onProgress?.(n, cards.length);
   }
   libraryChanged(); return n;
 }
