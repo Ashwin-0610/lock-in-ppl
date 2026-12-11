@@ -93,7 +93,7 @@ npm install && npm run dev
 npm run typecheck && npm run lint && npm test && npm run build
 npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-away cluster, no Supabase required
 ```
-`test:db` applies all migrations to a scratch database and runs 190+ behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
+`test:db` applies all migrations to a scratch database and runs 320+ behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
 
 ## Troubleshooting
 | Symptom | Fix |
@@ -114,7 +114,8 @@ npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-
 - Groups have no member-removal tool; reset the invite link and recreate if needed.
 
 ## Added in v5: achievements, badges, recap, exams, sharing, notifications
-**Run in order after 0008:** `0009_achievements_badges.sql`, `0010_exams_sharing.sql` (or paste `supabase/setup.sql` on a fresh project).
+**Run in order after 0008:** `0009_achievements_badges.sql`, `0010_exams_sharing.sql`, `0011_exam_hardening.sql` (or paste `supabase/setup.sql` on a fresh project).
+- `0011` (hardening): study/daily targets now return readable errors instead of raw constraint text, and the owner's private exam study-progress bar matches subjects case-insensitively ("physics" = "Physics").
 - **Room achievements** (50 / 100 / 500 / 1,000 collective hours): unlock automatically from study time recorded in the room, exactly once, with a notification to members and per-member contribution bars.
 - **Badges**: 18 milestone/streak/session/goal/social badges, awarded only by the server. Feature one on your profile; it shows next to your name in rooms and on leaderboards.
 - **Weekly recap** (`/recap`): totals, sessions, best day, top subjects, daily breakdown, goals, personal records, comparison with the previous week — computed in your timezone from real records.
