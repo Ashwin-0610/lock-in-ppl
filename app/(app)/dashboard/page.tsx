@@ -1,4 +1,5 @@
 "use client";
+import { PlanTodayCard } from "@/components/planner/PlanToday";
 import Link from "next/link";
 import { SegmentItem } from "@/components/SegmentItem";
 import { Badge, Button, Card, Empty, LinkButton, PageHeader, Stat } from "@/components/ui";
@@ -34,7 +35,9 @@ export default function Dashboard() {
         <Stat label="Current streak" value={s ? `${s.streak} day${s.streak === 1 ? "" : "s"}` : "…"} sub={s ? `Consistency ${s.consistency_score}/100` : undefined} />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-5">
+      <div className="mt-6"><PlanTodayCard compact /></div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2" title="Timer">
           {t.session ? (<>
             <Badge tone={t.session.status === "active" ? "good" : "warn"}>{t.session.status === "active" ? "Running" : "Paused"}</Badge>

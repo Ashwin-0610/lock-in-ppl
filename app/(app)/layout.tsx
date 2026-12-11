@@ -19,6 +19,8 @@ import type { Profile } from "@/lib/types";
 const GROUPS = [
   { label: "Study", items: [
     { href: "/dashboard", label: "Dashboard", icon: "home", main: true }, { href: "/study", label: "Study", icon: "timer", main: true },
+    { href: "/planner", label: "Planner", icon: "calendar" }, { href: "/flashcards", label: "Flashcards", icon: "cards" },
+    { href: "/notes", label: "Notes", icon: "note" }, { href: "/tests", label: "Tests", icon: "test" },
     { href: "/timeline", label: "Timeline", icon: "list" }, { href: "/stats", label: "Statistics", icon: "chart" } ] },
   { label: "Together", items: [
     { href: "/rooms", label: "Rooms", icon: "room", main: true }, { href: "/messages", label: "Messages", icon: "chat", main: true },

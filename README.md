@@ -51,6 +51,15 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 4. Vercel → Environment Variables → `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = that client ID → redeploy.
 5. While the consent screen is in *Testing*, hosts must be listed as test users. Without step 4 the host can still paste a Meet link.
 
+## Added in v5: planner, flashcards, notes, tests (premium stubs)
+**Already deployed?** Run `supabase/migrations/0009_planner.sql`, then `0010_library.sql`, in the Supabase SQL editor (in order, after 0008), run `npm install` (adds `katex`), then push the code. 0010 also creates the private `notes` Storage bucket and its per-user policies. Nothing is stored in the browser: everything lives in your Supabase project, behind the Vercel app.
+- **Planner** (`/planner`, plus a "Today's plan" card on the dashboard and Study page): a port of the StudyCard Time Manager. Syllabus → subjects → chapters with hours, weekday hours, sleep and fixed commitments (school, coaching), rest days and holidays. It auto-schedules timed blocks into your free slots; Sundays/holidays are practice days. **Start** a block to run the normal timer (stopwatch, countdown or Pomodoro) tagged to that chapter, or **Log** time you already studied. Tracked time reduces what is left of the chapter, so the plan re-plans itself. The plan is stored as StudyCard's `timeplan.json` shape: import and export it from Planner → Setup.
+- **Targeting**: test scores and PYQ practice (and flashcard recall) rank chapters by *exam weight × weakness* (Wilson lower bound, 45-day half-life, same as StudyCard). "Plan weak chapters first" makes the auto-schedule pick those chapters earlier.
+- **Flashcards** (`/flashcards`, free): import StudyCard `.ndjson` decks or plain `.json` (review progress is kept), review with StudyCard's spaced-repetition rules, formulas via KaTeX, export back to `.ndjson`. Decks and review progress are stored on the server, so they follow the student across devices.
+- **Notes** (`/notes`, free): open an Obsidian vault folder (or loose `.md` / `.pdf`); folder tree, search, `[[wikilinks]]`, tables, callouts, images from the vault, LaTeX. Markdown is stored in Postgres and searched on the server; PDFs and images go to the private `notes` bucket and open through short-lived signed links. Limits per student: 25 MB per file, 150 MB of files, 6000 files. Picking the folder again only uploads what changed.
+- **Premium (not open yet)**: the custom flashcard maker and the test/PYQ maker (`/tests`: question-bank `.ndjson`, timed tests, JEE-style marking, results feed the planner). They are built but hidden behind a plan check. To enable one user for testing, in the SQL editor: `insert into user_entitlements(user_id, plan) values ('<their user id>', 'premium') on conflict (user_id) do update set plan = 'premium';`. Clients can never write that table; connect a payment webhook later.
+- **Question bank format**: header line `{"name":"JEE PYQ","subject":"physics","kind":"questions"}`, then `{"q":"…","options":["…","…","…","…"],"answer":"B","topic":"Kinematics","chapter":"Kinematics","year":2019,"marks":4,"solution":"…"}`; `answer` may be a letter, index, option text, an array (`"type":"multi"`) or a number (`"type":"numeric"`).
+
 ## Deploy (about 15 minutes)
 
 ### 1. Supabase (you must do this)
@@ -93,7 +102,7 @@ npm install && npm run dev
 npm run typecheck && npm run lint && npm test && npm run build
 npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-away cluster, no Supabase required
 ```
-`test:db` applies all migrations to a scratch database and runs 190+ behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
+`test:db` applies all migrations to a scratch database and runs 230+ behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
 
 ## Troubleshooting
 | Symptom | Fix |
@@ -112,3 +121,6 @@ npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-
 - Avatars are URLs (Google photo is imported automatically); no file uploads.
 - PWA-ready (manifest + icon, installable); no offline mode or service worker.
 - Groups have no member-removal tool; reset the invite link and recreate if needed.
+- Storage use is capped per student (100,000 cards, 50,000 questions, 150 MB of note files). Old PDFs replaced by a re-upload are not removed from the Storage bucket until the notes are removed.
+- Plan time is credited only to timers started from a plan block (or logged from one). If you switch subject or topic mid-session, the time after the switch is not counted toward the chapter (it still counts as study time).
+- Tests are marked per question (right = marks, wrong = negative, blank = 0; multi-answer is all-or-nothing). Negative marks are not carried into the planner's chapter scores.
