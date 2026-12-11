@@ -83,7 +83,7 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 ### 2. GitHub
 Create an empty repository, then from this folder:
 ```bash
-git init && git add . && git commit -m "Lock in ppl"
+git init && git add . && git commit -m "Lock in ppl NEW"
 git branch -M main && git remote add origin https://github.com/YOU/lock-in-ppl.git && git push -u origin main
 ```
 
