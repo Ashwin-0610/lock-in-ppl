@@ -60,6 +60,17 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 - **Premium (not open yet)**: the custom flashcard maker and the test/PYQ maker (`/tests`: question-bank `.ndjson`, timed tests, JEE-style marking, results feed the planner). They are built but hidden behind a plan check. To enable one user for testing, in the SQL editor: `insert into user_entitlements(user_id, plan) values ('<their user id>', 'premium') on conflict (user_id) do update set plan = 'premium';`. Clients can never write that table; connect a payment webhook later.
 - **Question bank format**: header line `{"name":"JEE PYQ","subject":"physics","kind":"questions"}`, then `{"q":"…","options":["…","…","…","…"],"answer":"B","topic":"Kinematics","chapter":"Kinematics","year":2019,"marks":4,"solution":"…"}`; `answer` may be a letter, index, option text, an array (`"type":"multi"`) or a number (`"type":"numeric"`).
 
+## Also added: achievements, badges, recap, exams, sharing, notifications
+**Run in order after 0010:** `0011_achievements_badges.sql`, `0012_exams_sharing.sql`, `0013_exam_hardening.sql` (or paste `supabase/setup.sql` on a fresh project).
+- These were numbered 0009–0011 on the earlier branch. If you already ran them under those names, do not run them again.
+- `0013` (hardening): study/daily targets now return readable errors instead of raw constraint text, and the owner's private exam study-progress bar matches subjects case-insensitively ("physics" = "Physics").
+- **Room achievements** (50 / 100 / 500 / 1,000 collective hours): unlock automatically from study time recorded in the room, exactly once, with a notification to members and per-member contribution bars.
+- **Badges**: 18 milestone/streak/session/goal/social badges, awarded only by the server. Feature one on your profile; it shows next to your name in rooms and on leaderboards.
+- **Weekly recap** (`/recap`): totals, sessions, best day, top subjects, daily breakdown, goals, personal records, comparison with the previous week — computed in your timezone from real records.
+- **Exams** (`/exams`): countdown, progress, private targets, shared checklist. Visibility: only me / friends / selected groups. Group pages (`/groups/<id>`) have Activity (shared milestones + reactions), Exams and Members.
+- **Privacy**: sharing exposes only the exam (name, subject, date, description) or the badge + message. Progress, targets, goals and study time stay private; leaving a group removes what you shared into it.
+- **Notifications** (`/notifications`, bell badge, realtime toasts): room achievements, badges, shared exams/milestones, reactions, weekly recap, exam reminders (7 days, 24 hours, 3 hours). Reminders are generated when the app is open — there is no push while it is closed.
+
 ## Deploy (about 15 minutes)
 
 ### 1. Supabase (you must do this)
@@ -102,7 +113,7 @@ npm install && npm run dev
 npm run typecheck && npm run lint && npm test && npm run build
 npm run test:db    # needs a local PostgreSQL 14+ with contrib; creates a throw-away cluster, no Supabase required
 ```
-`test:db` applies all migrations to a scratch database and runs 230+ behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
+`test:db` applies all migrations to a scratch database and runs all behavioural checks (timers, overlaps, midnight splitting, leaderboards, consistency, groups, rooms, profiles, chat, Meet-link validation, voice-channel authorization, RLS/privileges).
 
 ## Troubleshooting
 | Symptom | Fix |

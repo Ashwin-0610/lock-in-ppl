@@ -2,8 +2,8 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePref } from "@/lib/prefs";
 
-export type CelebrationKind = "session" | "pomodoro" | "cycle" | "goal" | "countdown";
-const MSG: Record<CelebrationKind, string> = { session: "Great work!", pomodoro: "Focus session done — let's go!", cycle: "Full cycle complete! Hooray!", goal: "Daily goal reached!", countdown: "Time's up — nicely done!" };
+export type CelebrationKind = "session" | "pomodoro" | "cycle" | "goal" | "countdown" | "achievement" | "badge";
+const MSG: Record<CelebrationKind, string> = { session: "Great work!", pomodoro: "Focus session done — let's go!", cycle: "Full cycle complete! Hooray!", goal: "Daily goal reached!", countdown: "Time's up — nicely done!", achievement: "Room milestone unlocked!", badge: "New badge unlocked!" };
 type Ctx = { celebrate: (k: CelebrationKind) => void; celebrating: boolean };
 const C = createContext<Ctx>({ celebrate: () => {}, celebrating: false });
 export const useCelebrate = () => useContext(C);

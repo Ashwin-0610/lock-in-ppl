@@ -28,3 +28,4 @@ begin
   raise notice 'ok - rejected: %', pat;
 end $$;
 create function t.befriend(a uuid, b uuid) returns void language plpgsql as $$ begin insert into public.friendships(user_a, user_b) values (least(a, b), greatest(a, b)) on conflict do nothing; end $$;
+create function t.ist(d date, hrs numeric) returns timestamptz language sql immutable as $$ select (d::timestamp + (hrs * interval '1 hour')) at time zone 'Asia/Kolkata' $$;

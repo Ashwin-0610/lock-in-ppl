@@ -1,13 +1,14 @@
 "use client";
 import { PlanTodayCard } from "@/components/planner/PlanToday";
 import Link from "next/link";
+import { countdown } from "@/components/Exams";
 import { SegmentItem } from "@/components/SegmentItem";
 import { Badge, Button, Card, Empty, LinkButton, PageHeader, Stat } from "@/components/ui";
 import { rpc, useProfile, useQuery } from "@/lib/hooks";
 import { useActiveSession } from "@/lib/timer";
 import { getSupabase } from "@/lib/supabase/client";
 import { formatClock, formatDuration } from "@/lib/time";
-import type { HoursRow, RoomSummary, SegmentRow, Summary } from "@/lib/types";
+import type { ExamView, HoursRow, RoomSummary, SegmentRow, Summary } from "@/lib/types";
 
 export default function Dashboard() {
   const { profile } = useProfile();
@@ -17,6 +18,7 @@ export default function Dashboard() {
     const { data, error } = await getSupabase().from("session_segments").select("*, study_sessions(room_id, status)").order("started_at", { ascending: false }).limit(6);
     if (error) throw error; return data as SegmentRow[];
   }, []);
+  const exams = useQuery(() => rpc<ExamView[]>("list_exams", { p_scope: "mine", p_group: null, p_archived: false }), []);
   const rooms = useQuery(() => rpc<RoomSummary[]>("my_rooms"), []);
   const t = useActiveSession();
   const me = board.data?.find((r) => r.user_id === profile.id);
@@ -55,6 +57,11 @@ export default function Dashboard() {
             : <div className="divide-y divide-line">{(recent.data ?? []).map((r) => <SegmentItem key={r.id} s={r} showDate />)}</div>}
         </Card>
       </div>
+
+      {(exams.data ?? []).length > 0 && (
+        <Card className="mt-4" title="Upcoming exams" action={<Link href="/exams" className="text-xs font-medium text-accent">Manage</Link>}>
+          <ul className="divide-y divide-line">{(exams.data ?? []).slice(0, 3).map((x) => <li key={x.id} className="flex items-center justify-between gap-3 py-2.5"><div className="min-w-0"><p className="truncate text-sm font-medium">{x.name}</p><p className="text-xs text-mute">{x.subject} · {new Date(x.exam_at).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</p></div><Badge tone={x.days_left <= 3 ? "warn" : "accent"}>{x.days_left > 1 ? `${x.days_left} days` : countdown(x.days_left)}</Badge></li>)}</ul>
+        </Card>)}
 
       <Card className="mt-4" title="Active study rooms" action={<Link href="/rooms" className="text-xs font-medium text-accent">All rooms</Link>}>
         {activeRooms.length === 0 ? <p className="text-sm text-mute">You are not in any live room. Create one or open an invite link from a friend.</p>

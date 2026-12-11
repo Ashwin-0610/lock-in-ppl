@@ -477,3 +477,190 @@ select t.assert((select count(*) from note_files where user_id = :'B') = 0, 'lib
 set role authenticated;
 select t.fails($$insert into public.cards(deck_id, user_id, card_id, q, a) values (gen_random_uuid(), 'cccccccc-0000-0000-0000-000000000003', 'x', 'x', 'x')$$, 'permission denied');
 reset role;
+
+\set E 'eeeeeeee-0000-0000-0000-000000000005'
+-- ═══════════════ Room achievements ═══════════════
+select t.as_user(:'A');
+with r as (select public.create_room('Achiever room') j) select j->>'id' as rid5, j->>'invite_code' as rcode5 from r \gset
+select t.as_user(:'E'); select public.join_room(:'rcode5');
+-- historical room study (direct inserts as superuser): A 39h, E 13h = 52h
+with s as (insert into study_sessions(user_id, kind, status, subject, activity, room_id, started_at, ended_at) values (:'A', 'timer', 'finished', 'Physics', 'Theory', :'rid5', now() - interval '30 days', now() - interval '30 days' + interval '13 hours') returning id)
+  insert into session_segments(session_id, user_id, subject, activity, started_at, ended_at) select id, :'A', 'Physics', 'Theory', now() - interval '30 days', now() - interval '30 days' + interval '13 hours' from s;
+with s as (insert into study_sessions(user_id, kind, status, subject, activity, room_id, started_at, ended_at) values (:'A', 'timer', 'finished', 'Physics', 'Theory', :'rid5', now() - interval '31 days', now() - interval '31 days' + interval '13 hours') returning id)
+  insert into session_segments(session_id, user_id, subject, activity, started_at, ended_at) select id, :'A', 'Physics', 'Theory', now() - interval '31 days', now() - interval '31 days' + interval '13 hours' from s;
+with s as (insert into study_sessions(user_id, kind, status, subject, activity, room_id, started_at, ended_at) values (:'A', 'timer', 'finished', 'Physics', 'Theory', :'rid5', now() - interval '32 days', now() - interval '32 days' + interval '13 hours') returning id)
+  insert into session_segments(session_id, user_id, subject, activity, started_at, ended_at) select id, :'A', 'Physics', 'Theory', now() - interval '32 days', now() - interval '32 days' + interval '13 hours' from s;
+with s as (insert into study_sessions(user_id, kind, status, subject, activity, room_id, started_at, ended_at) values (:'E', 'timer', 'finished', 'Physics', 'Theory', :'rid5', now() - interval '33 days', now() - interval '33 days' + interval '13 hours') returning id)
+  insert into session_segments(session_id, user_id, subject, activity, started_at, ended_at) select id, :'E', 'Physics', 'Theory', now() - interval '33 days', now() - interval '33 days' + interval '13 hours' from s;
+select t.as_user(:'E');
+select t.assert((public.room_state(:'rid5')->>'total_seconds')::bigint = 52 * 3600, 'room: total collective hours');
+select t.assert((select (p->>'credited_seconds')::int from json_array_elements(public.room_state(:'rid5')->'participants') p where p->>'user_id' = :'A') = 39 * 3600, 'room: member contribution (A)');
+select t.assert((select (p->>'credited_seconds')::int from json_array_elements(public.room_state(:'rid5')->'participants') p where p->>'user_id' = :'E') = 13 * 3600, 'room: member contribution (E)');
+select t.assert(json_array_length(public.room_state(:'rid5')->'achievements') = 1 and (public.room_state(:'rid5')->'achievements'->0->>'milestone_hours')::int = 50, 'room: 50-hour milestone unlocked automatically');
+select public.room_state(:'rid5'); select public.room_state(:'rid5');
+select t.assert((select count(*) from room_achievements where room_id = :'rid5') = 1, 'room: repeated checks never duplicate an achievement');
+select t.assert((select count(*) from notifications where kind = 'room_achievement' and dedupe_key like 'room-ach:' || :'rid5' || '%') = 2, 'room: both members notified exactly once');
+select t.assert((select count(*) from user_badges where badge_id = 'room-achiever' and user_id in (:'A', :'E')) = 2, 'room: room badge awarded to members');
+with s as (insert into study_sessions(user_id, kind, status, subject, activity, room_id, started_at, ended_at) values (:'A', 'timer', 'finished', 'Physics', 'Theory', :'rid5', now() - interval '40 days', now() - interval '40 days' + interval '13 hours') returning id)
+  insert into session_segments(session_id, user_id, subject, activity, started_at, ended_at) select id, :'A', 'Physics', 'Theory', now() - interval '40 days', now() - interval '40 days' + interval '13 hours' from s;
+with s as (insert into study_sessions(user_id, kind, status, subject, activity, room_id, started_at, ended_at) values (:'A', 'timer', 'finished', 'Physics', 'Theory', :'rid5', now() - interval '41 days', now() - interval '41 days' + interval '13 hours') returning id)
+  insert into session_segments(session_id, user_id, subject, activity, started_at, ended_at) select id, :'A', 'Physics', 'Theory', now() - interval '41 days', now() - interval '41 days' + interval '13 hours' from s;
+with s as (insert into study_sessions(user_id, kind, status, subject, activity, room_id, started_at, ended_at) values (:'A', 'timer', 'finished', 'Physics', 'Theory', :'rid5', now() - interval '42 days', now() - interval '42 days' + interval '13 hours') returning id)
+  insert into session_segments(session_id, user_id, subject, activity, started_at, ended_at) select id, :'A', 'Physics', 'Theory', now() - interval '42 days', now() - interval '42 days' + interval '13 hours' from s;
+with s as (insert into study_sessions(user_id, kind, status, subject, activity, room_id, started_at, ended_at) values (:'A', 'timer', 'finished', 'Physics', 'Theory', :'rid5', now() - interval '43 days', now() - interval '43 days' + interval '13 hours') returning id)
+  insert into session_segments(session_id, user_id, subject, activity, started_at, ended_at) select id, :'A', 'Physics', 'Theory', now() - interval '43 days', now() - interval '43 days' + interval '13 hours' from s;
+select t.assert(json_array_length(public.room_state(:'rid5')->'achievements') = 2, 'room: 100-hour milestone unlocks later');
+select t.assert((select count(*) from notifications where kind = 'room_achievement' and dedupe_key like 'room-ach:' || :'rid5' || '%') = 4, 'room: second milestone notifies once per member');
+select t.as_user(:'C'); select t.fails($$select public.room_state('$$ || :'rid5' || $$')$$, 'Room not found');
+
+-- ═══════════════ Badges ═══════════════
+select t.as_user(:'E');
+select public.add_manual_session('Physics', null, 'Theory', null, date_trunc('day', now()) - (n || ' days')::interval + interval '10 hours', date_trunc('day', now()) - (n || ' days')::interval + interval '14 hours') from generate_series(1, 3) n;
+select t.assert((select count(*) from json_array_elements(public.my_badges()->'badges') b where b->>'unlocked_at' is not null and b->>'id' in ('hours-10', 'streak-3')) = 2, 'badges: hour and streak badges unlock from real records');
+select t.assert((select count(*) from json_array_elements(public.my_badges()->'badges') b where b->>'id' in ('hours-100', 'streak-7') and b->>'unlocked_at' is not null) = 0, 'badges: unearned badges stay locked');
+select public.my_badges();
+select t.assert((select count(*) from user_badges where user_id = :'E' and badge_id = 'hours-10') = 1, 'badges: never duplicated');
+select public.set_featured_badge('hours-10');
+select t.fails($$select public.set_featured_badge('hours-1000')$$, 'not unlocked');
+select t.fails($$select public.set_featured_badge('no-such-badge')$$, 'not unlocked');
+select t.assert((public.user_profile(:'E')->'featured_badge'->>'id') = 'hours-10', 'badges: featured badge shown on the profile');
+select t.assert((select badge_icon from public.leaderboard_hours(null, 'alltime') where user_id = :'E') is not null, 'badges: featured badge shown on leaderboards');
+select t.assert((select p->>'badge_icon' from json_array_elements(public.room_state(:'rid5')->'participants') p where p->>'user_id' = :'E') is not null, 'badges: featured badge shown in rooms');
+select t.assert((select count(*) from notifications where user_id = :'E' and kind = 'badge') >= 2, 'badges: unlock notifications created');
+set role authenticated;
+select t.fails($$insert into user_badges(user_id, badge_id) values (auth.uid(), 'hours-1000')$$, 'permission denied');
+select t.fails($$update profiles set featured_badge = 'hours-1000' where id = auth.uid()$$, 'permission denied');
+reset role;
+
+-- ═══════════════ Weekly recap (timezone boundaries) ═══════════════
+insert into auth.users(id, email) values ('ffffffff-0000-0000-0000-000000000006', 'fay@x.com');
+\set F 'ffffffff-0000-0000-0000-000000000006'
+select t.as_user(:'F'); select public.update_profile('fay', null, 'Asia/Kolkata', 60);
+select date_trunc('week', now() at time zone 'Asia/Kolkata')::date as "WS0" \gset
+select public.add_manual_session('Maths', null, 'Theory', null, t.ist(:'WS0'::date - 13, 10), t.ist(:'WS0'::date - 13, 11));
+select public.add_manual_session('Physics', null, 'Theory', null, t.ist(:'WS0'::date - 5, 10), t.ist(:'WS0'::date - 5, 12));
+select public.add_manual_session('Chemistry', null, 'Revision', null, t.ist(:'WS0'::date - 1, 23.5), t.ist(:'WS0'::date, 0.5));
+select t.assert((public.weekly_recap(-1)->>'total_seconds')::int = 9000, 'recap: previous-week total (record split at local midnight)');
+select t.assert((public.weekly_recap(0)->>'total_seconds')::int = 1800, 'recap: Monday part of the midnight-crossing record lands in the new week');
+select t.assert((public.weekly_recap(5)->>'total_seconds')::int = 1800, 'recap: future offsets are clamped to the current week');
+select t.assert((public.weekly_recap(-1)->>'sessions')::int = 1, 'recap: completed sessions are counted by their end time');
+select t.assert((public.weekly_recap(-1)->'best_day'->>'seconds')::int = 7200 and (public.weekly_recap(-1)->'best_day'->>'day')::date = :'WS0'::date - 5, 'recap: most productive day');
+select t.assert((public.weekly_recap(-1)->'subjects'->0->>'subject') = 'Physics' and (public.weekly_recap(-1)->'subjects'->0->>'seconds')::int = 7200, 'recap: top subject');
+select t.assert(json_array_length(public.weekly_recap(-1)->'daily') = 7 and (public.weekly_recap(-1)->'daily'->6->>'seconds')::int = 1800, 'recap: daily breakdown (Sunday part of the split record)');
+select t.assert((public.weekly_recap(-1)->>'goal_days')::int = 1, 'recap: goals completed');
+select t.assert((public.weekly_recap(-1)->'previous'->>'total_seconds')::int = 3600 and (public.weekly_recap(-1)->>'delta_pct')::int = 150, 'recap: comparison with the previous week');
+select t.assert((public.weekly_recap(-1)->'records')::jsonb @> '["best_day", "best_week"]'::jsonb and not (public.weekly_recap(-1)->'records')::jsonb @> '["longest_streak"]'::jsonb, 'recap: new personal records');
+select t.assert((public.weekly_recap(-2)->>'delta_pct') is null, 'recap: no comparison when there is no earlier data');
+select public.unread_notification_count(); select public.unread_notification_count();
+select t.assert((select count(*) from notifications where user_id = :'F' and kind = 'recap') = 1, 'recap: notification created once');
+
+-- ═══════════════ Exams ═══════════════
+select t.as_user(:'A');
+select public.create_group('Exam squad') as g1 \gset
+select invite_code as g1code from groups where id = :'g1' \gset
+select t.as_user(:'B'); select public.join_group(:'g1code');
+select t.as_user(:'A');
+select t.fails($$select public.create_exam('Old', 'Physics', now() - interval '1 day', null, 'private', '{}')$$, 'future');
+select t.fails($$select public.create_exam('X', 'Physics', now() + interval '1 day', null, 'public', '{}')$$, 'Unknown visibility');
+select t.fails($$select public.create_exam('X', 'Physics', now() + interval '1 day', null, 'groups', '{}')$$, 'at least one group');
+select t.fails($$select public.create_exam('', 'Physics', now() + interval '1 day', null, 'private', '{}')$$, 'Exam name is required');
+select public.create_exam('Mock paper', 'Physics', now() + interval '5 days 3 hours', 'Chapters 1-4', 'private', '{}', 40, 60) as ex1 \gset
+select t.assert((public.list_exams('mine')->0->>'days_left')::int = ((now() + interval '5 days 3 hours') at time zone 'Asia/Kolkata')::date - (now() at time zone 'Asia/Kolkata')::date, 'exam: countdown in days (timezone aware)');
+select t.assert((select count(*) from user_badges where user_id = :'A' and badge_id = 'exam-first') = 1, 'exam: first-exam badge');
+select t.as_user(:'B');
+select t.assert(json_array_length(public.list_exams('shared')) = 0, 'exam: private exams are invisible to others');
+set role authenticated; select t.assert((select count(*) from exams where owner_id <> auth.uid()) = 0, 'exam: RLS hides other people''s exams from direct reads'); select t.fails($$insert into exams(owner_id, name, subject, exam_at) values (auth.uid(), 'x', 'y', now() + interval '1 day')$$, 'permission denied'); reset role;
+select t.as_user(:'A');
+select public.update_exam(:'ex1', 'Mock paper v2', 'Physics', now() + interval '5 days 3 hours', 'Chapters 1-4', 'groups', array[:'g1']::uuid[], 40, 60);
+select t.assert((public.list_exams('mine')->0->>'name') = 'Mock paper v2' and (public.list_exams('mine')->0->'groups'->0->>'id') = :'g1', 'exam: edit and share with a selected group');
+select t.fails($$select public.update_exam('$$ || :'ex1' || $$', 'x', 'Physics', now() + interval '2 days', null, 'groups', array['cccccccc-0000-0000-0000-000000000003']::uuid[])$$, 'only share with groups you belong to');
+select public.update_exam(:'ex1', 'Mock paper v2', 'Physics', now() + interval '5 days 3 hours', 'Chapters 1-4', 'groups', array[:'g1']::uuid[], 40, 60);
+select t.as_user(:'B');
+select t.assert((public.list_exams('group', :'g1')->0->>'name') = 'Mock paper v2' and (public.list_exams('group', :'g1')->0->>'is_owner')::boolean = false, 'exam: group members see the shared exam');
+select t.assert((public.list_exams('group', :'g1')->0->>'prep_progress') is null and (public.list_exams('group', :'g1')->0->>'studied_seconds') is null and (public.list_exams('group', :'g1')->0->>'target_hours') is null, 'privacy: shared exam hides the owner''s progress, targets and study time');
+select t.assert((select count(*) from notifications where user_id = :'B' and kind = 'exam_shared') = 1, 'exam: group members notified once (no duplicate on re-share)');
+select t.as_user(:'C'); select t.fails($$select public.list_exams('group', '$$ || :'g1' || $$')$$, 'not a member');
+select t.assert(json_array_length(public.list_exams('shared')) = 0, 'exam: non-members cannot see group exams');
+select t.fails($$select public.set_exam_participation('$$ || :'ex1' || $$', true, null, null, 0)$$, 'Exam not found');
+select t.as_user(:'B');
+select public.set_exam_participation(:'ex1', true, 'Finish past papers', 10, 20);
+select t.fails($$select public.set_exam_participation('$$ || :'ex1' || $$', true, null, 5000, 0)$$, 'Goal hours');
+select t.fails($$select public.set_exam_participation('$$ || :'ex1' || $$', true, null, null, 101)$$, 'Progress');
+select t.assert((public.list_exams('group', :'g1')->0->'my'->>'goal_text') = 'Finish past papers' and (public.list_exams('group', :'g1')->0->'my'->>'progress')::int = 20, 'exam: participants set their own preparation goals');
+select t.as_user(:'A');
+select t.fails($$select public.set_exam_participation('$$ || :'ex1' || $$', true, null, null, 0)$$, 'your own exam');
+select t.assert((public.list_exams('mine')->0->>'preparing_count')::int = 1 and (public.list_exams('mine')->0->'preparing'->>0) = 'bob', 'exam: shows who is preparing');
+set role authenticated; select t.assert((select count(*) from exam_participants) = 0, 'privacy: other people''s goals are never readable'); reset role;
+select public.add_exam_checklist_item(:'ex1', 'Past paper 2019');
+select (public.list_exams('mine')->0->'checklist'->0->>'id') as item1 \gset
+select t.as_user(:'B'); select t.fails($$select public.add_exam_checklist_item('$$ || :'ex1' || $$', 'sneaky')$$, 'Exam not found');
+select public.toggle_exam_checklist(:'item1', true);
+select t.fails($$select public.delete_exam_checklist_item('$$ || :'item1' || $$')$$, 'Item not found');
+select t.as_user(:'C'); select t.fails($$select public.toggle_exam_checklist('$$ || :'item1' || $$', true)$$, 'Item not found');
+select t.as_user(:'A');
+select t.assert((public.list_exams('mine')->0->'checklist'->0->>'done_count')::int = 1 and not (public.list_exams('mine')->0->'checklist'->0->>'done')::boolean, 'exam: checklist completion is per person');
+select t.fails($$select public.set_exam_progress('$$ || :'ex1' || $$', 150)$$, 'between 0 and 100');
+select public.set_exam_progress(:'ex1', 60);
+select t.as_user(:'B');
+select t.fails($$select public.set_exam_progress('$$ || :'ex1' || $$', 10)$$, 'Exam not found');
+select t.fails($$select public.update_exam('$$ || :'ex1' || $$', 'hijack', 'Physics', now() + interval '2 days', null, 'private', '{}')$$, 'Exam not found');
+select t.fails($$select public.delete_exam('$$ || :'ex1' || $$')$$, 'Exam not found');
+select t.fails($$select public.archive_exam('$$ || :'ex1' || $$', true)$$, 'Exam not found');
+-- friends visibility
+select t.as_user(:'A');
+select public.create_exam('Friends exam', 'Maths', now() + interval '30 days', null, 'friends', '{}') as ex2 \gset
+select t.as_user(:'B'); select t.assert(json_array_length(public.list_exams('shared')) = 2, 'exam: friends see friends-only exams');
+select t.as_user(:'C'); select t.assert(json_array_length(public.list_exams('shared')) = 0, 'exam: friends-of-friends do not');
+select t.as_user(:'A'); select public.archive_exam(:'ex2', true);
+select t.as_user(:'B'); select t.assert(json_array_length(public.list_exams('shared')) = 1, 'exam: archived exams disappear for others');
+select t.as_user(:'A'); select t.assert(json_array_length(public.list_exams('mine', null, true)) = 1, 'exam: archived exams stay available to the owner');
+-- reminders
+select public.create_exam('Soon', 'Physics', now() + interval '2 hours', null, 'private', '{}');
+select public.unread_notification_count(); select public.unread_notification_count();
+select t.assert((select count(*) from notifications where user_id = :'A' and dedupe_key like 'exam:%:3h') = 1 and (select count(*) from notifications where user_id = :'A' and kind = 'exam_reminder') = 2, 'exam: reminders created once per threshold');
+select public.mark_notifications_read();
+select t.assert(public.unread_notification_count() = 0, 'notifications: mark as read');
+-- creator leaving a group
+select t.as_user(:'B');
+select public.create_exam('B exam', 'Chemistry', now() + interval '20 days', null, 'groups', array[:'g1']::uuid[]) as ex3 \gset
+select t.as_user(:'A'); select t.assert(json_array_length(public.list_exams('group', :'g1')) = 2, 'exam: group page lists exams from every member');
+select t.as_user(:'B'); select public.leave_group(:'g1');
+select t.as_user(:'A');
+select t.assert(json_array_length(public.list_exams('group', :'g1')) = 1, 'leaving: the leaver''s shared exams disappear from the group');
+select t.assert((public.list_exams('mine')->0->>'preparing_count')::int = 0, 'leaving: a former member is no longer listed as preparing');
+select t.assert((select count(*) from exam_shares where exam_id = :'ex3') = 0, 'leaving: shares removed');
+select t.as_user(:'B'); select t.assert(json_array_length(public.list_exams('mine')) = 1 and (public.list_exams('mine')->0->>'name') = 'B exam', 'leaving: the creator keeps their own exam');
+select t.fails($$select public.list_exams('group', '$$ || :'g1' || $$')$$, 'not a member');
+set role authenticated; select t.assert((select count(*) from study_sessions where user_id = (select id from profiles where display_name = 'Alice')) = 0, 'privacy: sharing never exposes anyone''s sessions'); reset role;
+select t.as_user(:'A'); select public.delete_exam(:'ex1');
+select t.assert(not exists (select 1 from exams where id = :'ex1'), 'exam: owner can delete');
+
+-- ═══════════════ Shared milestones ═══════════════
+select t.as_user(:'A');
+select public.create_group('Milestone club') as g2 \gset
+select invite_code as g2code from groups where id = :'g2' \gset
+select t.as_user(:'E'); select public.join_group(:'g2code');
+select t.fails($$select public.share_milestone('hours-1000', 'groups', array['$$ || :'g2' || $$']::uuid[], 'x')$$, 'not unlocked');
+select t.fails($$select public.share_milestone('hours-10', 'groups', array['$$ || :'g1' || $$']::uuid[], 'x')$$, 'only share with groups you belong to');
+select t.fails($$select public.share_milestone('hours-10', 'groups', '{}', 'x')$$, 'at least one group');
+select t.fails($$select public.share_milestone('hours-10', 'everyone', '{}', 'x')$$, 'Unknown visibility');
+select public.share_milestone('hours-10', 'groups', array[:'g2']::uuid[], 'First 10 hours!') as ms1 \gset
+select public.share_milestone('hours-10', 'groups', array[:'g2']::uuid[], 'First 10 hours!');
+select t.assert((select count(*) from shared_milestones where user_id = :'E') = 1, 'milestone: sharing twice never duplicates');
+select t.assert((select count(*) from user_badges where user_id = :'E' and badge_id = 'shared-first') = 1, 'milestone: sharing badge');
+select t.as_user(:'A');
+select t.assert((public.group_feed(:'g2')->0->>'message') = 'First 10 hours!' and (public.group_feed(:'g2')->0->'badge'->>'id') = 'hours-10', 'milestone: group members see it in the activity feed');
+select t.assert((select count(*) from notifications where user_id = :'A' and kind = 'milestone') = 1, 'milestone: group members notified');
+select t.as_user(:'C'); select t.fails($$select public.group_feed('$$ || :'g2' || $$')$$, 'not a member');
+select t.fails($$select public.react_milestone('$$ || :'ms1' || $$', '🎉', true)$$, 'not available');
+select t.as_user(:'A');
+select public.react_milestone(:'ms1', '🎉', true); select public.react_milestone(:'ms1', '🎉', true);
+select t.assert((public.group_feed(:'g2')->0->'reactions'->0->>'count')::int = 1 and (public.group_feed(:'g2')->0->'reactions'->0->>'mine')::boolean, 'milestone: members can react (once per emoji)');
+select t.fails($$select public.react_milestone('$$ || :'ms1' || $$', '💩', true)$$, 'Unknown reaction');
+select t.assert((select count(*) from notifications where user_id = :'E' and kind = 'reaction') = 1, 'milestone: owner notified of reactions once');
+select public.react_milestone(:'ms1', '🎉', false);
+select t.assert(json_array_length(public.group_feed(:'g2')->0->'reactions') = 0, 'milestone: reactions can be removed');
+set role authenticated; select t.assert((select count(*) from shared_milestones) = 0 and (select count(*) from shared_milestone_groups) = 0, 'privacy: others'' shares are only available through the feed'); reset role;
+select t.as_user(:'E'); select public.leave_group(:'g2');
+select t.as_user(:'A'); select t.assert(json_array_length(public.group_feed(:'g2')) = 0, 'milestone: leaving a group removes your shares from it');
+select t.as_user(:'E'); select t.assert((public.my_shared_milestones()->0->'groups')::text = '[]', 'milestone: the leaver keeps their own record');

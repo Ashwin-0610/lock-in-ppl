@@ -26,7 +26,7 @@ export default function Groups() {
         {groups.loading && !groups.data ? <Loading /> : groups.data?.length === 0 ? <Empty title="No groups yet">Create one above, or open an invite link someone sent you.</Empty> : groups.data?.map((g) => {
           const owner = g.owner_id === profile.id;
           return (
-            <Card key={g.id} title={<span className="flex items-center gap-2">{g.name}{owner && <Badge tone="accent">Owner</Badge>}</span>} action={<LinkButton href={`/leaderboard?group=${g.id}`}>Leaderboard</LinkButton>}>
+            <Card key={g.id} title={<span className="flex items-center gap-2">{g.name}{owner && <Badge tone="accent">Owner</Badge>}</span>} action={<div className="flex gap-2"><LinkButton href={`/groups/${g.id}`} variant="primary">Open</LinkButton><LinkButton href={`/leaderboard?group=${g.id}`}>Leaderboard</LinkButton></div>}>
               <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-2">{g.members.map((m) => <li key={m.user_id} className="flex items-center gap-2 text-sm"><Avatar name={m.display_name} url={m.avatar_url} size={24} />{m.display_name}</li>)}</ul>
               <p className="mb-1.5 text-xs font-medium text-mute">Invite link</p><CopyLink path={`/join/group/${g.invite_code}`} />
               <div className="mt-4 flex flex-wrap gap-2">

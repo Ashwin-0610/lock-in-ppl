@@ -1,6 +1,8 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BadgeMark } from "@/components/BadgeMark";
+import { RoomAchievements } from "@/components/RoomAchievements";
 import { ChatPanel } from "@/components/ChatPanel";
 import { CopyLink } from "@/components/CopyLink";
 import { MeetCard } from "@/components/MeetCard";
@@ -77,7 +79,7 @@ export default function RoomPage() {
                   <li key={p.user_id} className="flex items-center gap-3 py-3">
                     <Avatar name={p.display_name} url={p.avatar_url} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{p.display_name}{p.user_id === profile.id && <span className="text-mute"> (you)</span>}{p.user_id === room.owner_id && <span className="text-mute"> · owner</span>}</p>
+                      <p className="truncate text-sm font-medium">{p.display_name}{p.user_id === profile.id && <span className="text-mute"> (you)</span>}{p.user_id === room.owner_id && <span className="text-mute"> · owner</span>}<BadgeMark icon={p.badge_icon} name={p.badge_name} /></p>
                       <p className="truncate text-xs text-mute">{p.left_at ? `Left ${new Date(p.left_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : p.status === "idle" ? "Not studying right now" : [p.subject, p.topic, p.activity].filter(Boolean).join(" · ")}</p>
                     </div>
                     <div className="text-right"><p className="num text-sm font-medium">{formatDuration(credited)}</p>{live && !p.left_at && p.user_id !== profile.id && <button className="text-xs text-accent hover:underline" onClick={() => setDraft({ text: `/w "${p.display_name}" ` })}>Whisper</button>}
@@ -86,6 +88,7 @@ export default function RoomPage() {
               })}
             </ul>
           </Card>
+          <RoomAchievements state={state} />
           <EncryptionGate><ChatPanel roomId={id} meId={profile.id} rc={rc} draft={draft} canSend={live && present.some((p) => p.user_id === profile.id)} members={state.participants.filter((p) => !p.left_at).concat(state.participants.filter((p) => p.left_at)).map((p) => ({ id: p.user_id, name: p.display_name, left: !!p.left_at }))} /></EncryptionGate>
         </div>
         <div className="space-y-4 lg:col-span-2">
