@@ -4,6 +4,7 @@ import { Avatar, Badge, Bar, Button, Card, ErrorNote, Field, Modal, cn } from "@
 import { BadgeMark } from "@/components/BadgeMark";
 import { errMsg, rpc, useQuery, useToast } from "@/lib/hooks";
 import { formatDuration } from "@/lib/time";
+import { normalizePlan } from "@/lib/timeplan";
 import type { ExamView, Group } from "@/lib/types";
 
 const p2 = (n: number) => String(n).padStart(2, "0");
@@ -14,6 +15,9 @@ const VIS = { private: "Only me", friends: "Friends", groups: "Selected groups" 
 /** Create / edit an exam. Visibility: only me, my friends, or specific groups I belong to. */
 export function ExamForm({ exam, defaults, onClose, onSaved }: { exam?: ExamView; defaults?: { visibility?: "groups"; groups?: string[] }; onClose: () => void; onSaved: () => void }) {
   const toast = useToast(); const groups = useQuery(() => rpc<Group[]>("my_groups"), []);
+  // Suggest planner subject names, so the exam links up with the Planner. Free text still works.
+  const planDoc = useQuery(() => rpc<{ doc: unknown } | null>("my_time_plan"), []);
+  const subjects = [...new Set(normalizePlan(planDoc.data?.doc).syllabuses.flatMap((s) => s.subjects.map((u) => u.name)))];
   const [name, setName] = useState(exam?.name ?? ""); const [subject, setSubject] = useState(exam?.subject ?? ""); const [at, setAt] = useState(exam ? toLocalInput(exam.exam_at) : "");
   const [desc, setDesc] = useState(exam?.description ?? ""); const [vis, setVis] = useState<"private" | "friends" | "groups">(exam?.visibility ?? defaults?.visibility ?? "private");
   const [sel, setSel] = useState<string[]>(exam?.groups?.map((g) => g.id) ?? defaults?.groups ?? []); const [th, setTh] = useState(exam?.target_hours ? String(exam.target_hours) : ""); const [dm, setDm] = useState(exam?.daily_target_minutes ? String(exam.daily_target_minutes) : "");
@@ -30,7 +34,7 @@ export function ExamForm({ exam, defaults, onClose, onSaved }: { exam?: ExamView
       <form onSubmit={submit} className="space-y-3">
         <Field label="Exam name"><input className="field" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Physics mock paper" /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Subject"><input className="field" required maxLength={40} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Physics" /></Field>
+          <Field label="Subject"><input className="field" list="planner-subjects" required maxLength={40} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Physics" /><datalist id="planner-subjects">{subjects.map((n) => <option key={n} value={n} />)}</datalist></Field>
           <Field label="Date and time"><input className="field" type="datetime-local" required value={at} onChange={(e) => setAt(e.target.value)} /></Field>
         </div>
         <Field label="Description (optional)"><textarea className="field min-h-[64px]" maxLength={500} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Syllabus, venue, notes…" /></Field>

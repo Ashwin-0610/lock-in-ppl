@@ -311,7 +311,7 @@ do $$ begin
   end if;
 end $$;
 
--- ───────────── Privileges (same pattern as 0003/0008/0009) ─────────────
+-- ───────────── Privileges (same pattern as 0003/0008/0012) ─────────────
 revoke all on all tables in schema public from anon;
 revoke insert, update, delete, truncate on all tables in schema public from authenticated;
 grant select on all tables in schema public to authenticated;

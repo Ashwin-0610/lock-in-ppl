@@ -1,7 +1,7 @@
 "use client";
 /**
  * The student's study library, all stored on the server (Supabase behind the Vercel app): flashcard decks, question banks, test attempts and the notes vault.
- * Reads are plain RLS-protected selects; every write is a validated RPC (see supabase/migrations/0010_library.sql).
+ * Reads are plain RLS-protected selects; every write is a validated RPC (see supabase/migrations/0013_library.sql).
  * PDFs and images live in the private "notes" Storage bucket under the student's own user-id folder.
  */
 import { rpc } from "./hooks";

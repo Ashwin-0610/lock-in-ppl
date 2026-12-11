@@ -27,6 +27,8 @@ export function PlanSetup({ tp }: { tp: TP }) {
   }
 
   const eff = tp.effective; const spentOf = (id: string) => { for (const s of eff.syllabuses) for (const u of s.subjects) for (const c of u.chapters) if (c.id === id) return chSpent(c); return 0; };
+  // Entries the Exams page added on top of the saved plan's own exam dates.
+  const linkedOf = (id: string) => { const find = (p: Plan) => p.syllabuses.flatMap((s) => s.subjects).find((u) => u.id === id); return (find(eff)?.exams ?? []).slice(find(tp.plan)?.exams?.length ?? 0); };
   return (
     <div className="space-y-4">
       {dirty && <div className="sticky top-2 z-10 flex items-center justify-between gap-3 rounded-lg border border-accent/40 bg-surface px-4 py-2 shadow-md"><span className="text-sm">You have unsaved changes</span><div className="flex gap-2"><Button variant="secondary" onClick={() => { setDraft(tp.plan); setDirty(false); }}>Discard</Button><Button busy={busy} onClick={save}>Save plan</Button></div></div>}
@@ -48,7 +50,7 @@ export function PlanSetup({ tp }: { tp: TP }) {
         <DateList label="Holidays (full-day practice)" values={draft.holidays} onChange={(v) => mut((p) => { p.holidays = v; })} />
       </Card>
 
-      <Syllabi draft={draft} mut={mut} spentOf={spentOf} />
+      <Syllabi draft={draft} mut={mut} spentOf={spentOf} linkedOf={linkedOf} />
 
       <Card title="Import / export">
         <p className="text-sm text-mute">Your plan uses the same <code>timeplan.json</code> as the StudyCard desktop planner. Import it to bring everything over (syllabus, rules, scores, practice log). Export includes the time you tracked here.</p>
@@ -69,7 +71,7 @@ function DateList({ label, values, onChange }: { label: string; values: string[]
   );
 }
 
-function Syllabi({ draft, mut, spentOf }: { draft: Plan; mut: (fn: (p: Plan) => void) => void; spentOf: (id: string) => number }) {
+function Syllabi({ draft, mut, spentOf, linkedOf }: { linkedOf: (id: string) => { name: string; date: string }[]; draft: Plan; mut: (fn: (p: Plan) => void) => void; spentOf: (id: string) => number }) {
   const [first, setFirst] = useState({ name: "My syllabus", subjects: "Physics, Chemistry, Mathematics" });
   if (!draft.syllabuses.length) return (
     <Card title="Your syllabus">
@@ -77,22 +79,22 @@ function Syllabi({ draft, mut, spentOf }: { draft: Plan; mut: (fn: (p: Plan) => 
       <div className="grid gap-3 sm:grid-cols-2"><Field label="Syllabus name"><input className="field" value={first.name} maxLength={60} onChange={(e) => setFirst({ ...first, name: e.target.value })} /></Field><Field label="Subjects (comma separated)"><input className="field" value={first.subjects} onChange={(e) => setFirst({ ...first, subjects: e.target.value })} /></Field></div>
       <Button className="mt-3" onClick={() => mut((p) => { const subs = first.subjects.split(",").map((s) => s.trim().slice(0, 40)).filter(Boolean).slice(0, 12); p.syllabuses.push({ id: newId("syl"), name: first.name.trim().slice(0, 60) || "My syllabus", subjects: subs.map((name) => ({ id: newId("sub"), name, chapters: [] })) }); })}>Create</Button>
     </Card>);
-  return <>{draft.syllabuses.map((syl, si) => <SyllabusCard key={syl.id} syl={syl} si={si} mut={mut} spentOf={spentOf} />)}
+  return <>{draft.syllabuses.map((syl, si) => <SyllabusCard key={syl.id} syl={syl} si={si} mut={mut} spentOf={spentOf} linkedOf={linkedOf} />)}
     <Button variant="secondary" onClick={() => mut((p) => { p.syllabuses.push({ id: newId("syl"), name: "New syllabus", subjects: [] }); })}>+ Add another syllabus</Button></>;
 }
 
-function SyllabusCard({ syl, si, mut, spentOf }: { syl: Syllabus; si: number; mut: (fn: (p: Plan) => void) => void; spentOf: (id: string) => number }) {
+function SyllabusCard({ syl, si, mut, spentOf, linkedOf }: { linkedOf: (id: string) => { name: string; date: string }[]; syl: Syllabus; si: number; mut: (fn: (p: Plan) => void) => void; spentOf: (id: string) => number }) {
   const [newSub, setNewSub] = useState(""); const total = syl.subjects.reduce((a, s) => a + (s.hours_daily_frac ?? 1 / Math.max(1, syl.subjects.length)), 0) || 1;
   return (
     <Card title={<input className="field -my-1 w-64 font-semibold" value={syl.name} maxLength={60} aria-label="Syllabus name" onChange={(e) => mut((p) => { p.syllabuses[si].name = e.target.value; })} />}
       action={<Button variant="ghost" className="px-2 text-bad" onClick={() => confirm(`Delete “${syl.name}” and all its chapters?`) && mut((p) => { p.syllabuses.splice(si, 1); })}>Delete</Button>}>
-      <div className="space-y-5">{syl.subjects.map((sub, ui) => <SubjectBlock key={sub.id} sub={sub} si={si} ui={ui} share={((sub.hours_daily_frac ?? 1 / Math.max(1, syl.subjects.length)) / total) * 100} mut={mut} spentOf={spentOf} />)}</div>
+      <div className="space-y-5">{syl.subjects.map((sub, ui) => <SubjectBlock key={sub.id} sub={sub} si={si} ui={ui} share={((sub.hours_daily_frac ?? 1 / Math.max(1, syl.subjects.length)) / total) * 100} mut={mut} spentOf={spentOf} linked={linkedOf(sub.id)} />)}</div>
       <div className="mt-4 flex gap-2"><input className="field max-w-52" placeholder="New subject" value={newSub} maxLength={40} onChange={(e) => setNewSub(e.target.value)} /><Button variant="secondary" disabled={!newSub.trim() || syl.subjects.length >= 20} onClick={() => { mut((p) => { p.syllabuses[si].subjects.push({ id: newId("sub"), name: newSub.trim(), chapters: [] }); }); setNewSub(""); }}>Add subject</Button></div>
     </Card>
   );
 }
 
-function SubjectBlock({ sub, si, ui, share, mut, spentOf }: { sub: Subject; si: number; ui: number; share: number; mut: (fn: (p: Plan) => void) => void; spentOf: (id: string) => number }) {
+function SubjectBlock({ sub, si, ui, share, mut, spentOf, linked }: { sub: Subject; linked: { name: string; date: string }[]; si: number; ui: number; share: number; mut: (fn: (p: Plan) => void) => void; spentOf: (id: string) => number }) {
   const [bulk, setBulk] = useState(""); const [open, setOpen] = useState(sub.chapters.length <= 15); const exam = sub.exams?.[0]?.date ?? "";
   const learn = sub.chapters.reduce((a, c) => a + chLearn(c), 0), spent = sub.chapters.reduce((a, c) => a + Math.min(spentOf(c.id), chLearn(c) || spentOf(c.id)), 0);
   const addBulk = () => {
@@ -107,6 +109,7 @@ function SubjectBlock({ sub, si, ui, share, mut, spentOf }: { sub: Subject; si: 
         <div className="w-40"><Field label="Exam date"><input className="field" type="date" value={exam} onChange={(e) => mut((p) => { const s = p.syllabuses[si].subjects[ui]; s.exams = e.target.value && parseDs(e.target.value) ? [{ name: "Exam", date: e.target.value }] : []; })} /></Field></div>
         <Button variant="ghost" className="px-2 text-bad" aria-label={`Delete ${sub.name}`} onClick={() => confirm(`Delete subject “${sub.name}”?`) && mut((p) => { p.syllabuses[si].subjects.splice(ui, 1); })}>✕</Button>
       </div>
+      {linked.length > 0 && <p className="mt-2 text-xs text-mute">Also counted from <a href="/exams" className="text-accent underline">Exams</a>: {linked.map((e) => `${e.name} (${e.date})`).join(", ")}</p>}
       <button className="mt-2 text-xs text-accent" onClick={() => setOpen(!open)}>{open ? "Hide" : "Show"} {sub.chapters.length} chapters · {Math.round(spent * 10) / 10}/{Math.round(learn * 10) / 10} h</button>
       {open && <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[28rem] text-sm"><thead><tr className="text-left text-xs text-mute"><th className="py-1 font-medium">Chapter</th><th className="w-20 font-medium">Hours</th><th className="w-20 font-medium">Done</th><th className="w-24 font-medium">Status</th><th className="w-8" /></tr></thead>
         <tbody>{sub.chapters.map((c, ci) => <ChapterRow key={c.id} c={c} done={spentOf(c.id)} mut={(fn) => mut((p) => fn(p.syllabuses[si].subjects[ui].chapters, ci))} />)}</tbody></table></div>}

@@ -22,8 +22,9 @@ export function PlanWeek({ tp }: { tp: ReturnType<typeof useTimePlan> }) {
       {view.outlook.length > 0 && <Card title="Are you on track?">
         <ul className="divide-y divide-line">{view.outlook.map(({ subject, left, planned, exam, onTrack }) => (
           <li key={subject.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span className="flex items-center gap-2"><span className="h-3 w-1 rounded-full" style={{ background: subjectColor(subject.color, subject.id) }} /><b>{subject.name}</b></span>
-            <span className="text-mute">{hoursLabel(left)} left{exam ? ` · exam ${ds(exam)}` : ""}</span>
+            <span className="text-mute">{hoursLabel(left)} left{exam ? ` · ${subject.exams?.find((e) => e.date === ds(exam))?.name ?? "exam"} ${ds(exam)}` : ""}</span>
             {left <= 0 ? <Badge tone="good">finished</Badge> : onTrack ? <Badge tone="good">on track</Badge> : <Badge tone="warn">{hoursLabel(left - planned)} short: add hours or move the exam date</Badge>}</li>))}</ul></Card>}
+      {tp.unmatchedExams.length > 0 && <p className="text-xs text-mute">Not linked to a planner subject: {tp.unmatchedExams.map((e) => `${e.name} (${e.subject})`).join(", ")}. Give the exam and the planner subject the same name to link them.</p>}
       <Card title="Next 14 days">
         <ul className="divide-y divide-line">{days.map((d) => {
           const key = ds(d); const bl = view.sched[key] ?? []; const total = bl.reduce((a, b) => a + b.hours, 0); const bySub = new Map<string, { name: string; color: string; h: number; practice: boolean }>();

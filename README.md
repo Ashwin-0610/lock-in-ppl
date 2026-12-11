@@ -52,7 +52,7 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 5. While the consent screen is in *Testing*, hosts must be listed as test users. Without step 4 the host can still paste a Meet link.
 
 ## Added in v5: planner, flashcards, notes, tests (premium stubs)
-**Already deployed?** Run `supabase/migrations/0009_planner.sql`, then `0010_library.sql`, in the Supabase SQL editor (in order, after 0008), run `npm install` (adds `katex`), then push the code. 0010 also creates the private `notes` Storage bucket and its per-user policies. Nothing is stored in the browser: everything lives in your Supabase project, behind the Vercel app.
+**Already running the achievements/exams version (migrations up to `0011`)?** In the Supabase SQL editor run `0012_planner.sql`, then `0013_library.sql`, **before** pushing the code. Do not run `setup.sql` on an existing project. `0013` also creates the private `notes` Storage bucket and its per-user policies. Nothing is stored in the browser: everything lives in your Supabase project, behind the Vercel app.
 - **Planner** (`/planner`, plus a "Today's plan" card on the dashboard and Study page): a port of the StudyCard Time Manager. Syllabus → subjects → chapters with hours, weekday hours, sleep and fixed commitments (school, coaching), rest days and holidays. It auto-schedules timed blocks into your free slots; Sundays/holidays are practice days. **Start** a block to run the normal timer (stopwatch, countdown or Pomodoro) tagged to that chapter, or **Log** time you already studied. Tracked time reduces what is left of the chapter, so the plan re-plans itself. The plan is stored as StudyCard's `timeplan.json` shape: import and export it from Planner → Setup.
 - **Targeting**: test scores and PYQ practice (and flashcard recall) rank chapters by *exam weight × weakness* (Wilson lower bound, 45-day half-life, same as StudyCard). "Plan weak chapters first" makes the auto-schedule pick those chapters earlier.
 - **Flashcards** (`/flashcards`, free): import StudyCard `.ndjson` decks or plain `.json` (review progress is kept), review with StudyCard's spaced-repetition rules, formulas via KaTeX, export back to `.ndjson`. Decks and review progress are stored on the server, so they follow the student across devices.
@@ -61,15 +61,15 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 - **Question bank format**: header line `{"name":"JEE PYQ","subject":"physics","kind":"questions"}`, then `{"q":"…","options":["…","…","…","…"],"answer":"B","topic":"Kinematics","chapter":"Kinematics","year":2019,"marks":4,"solution":"…"}`; `answer` may be a letter, index, option text, an array (`"type":"multi"`) or a number (`"type":"numeric"`).
 
 ## Also added: achievements, badges, recap, exams, sharing, notifications
-**Run in order after 0010:** `0011_achievements_badges.sql`, `0012_exams_sharing.sql`, `0013_exam_hardening.sql` (or paste `supabase/setup.sql` on a fresh project).
-- These were numbered 0009–0011 on the earlier branch. If you already ran them under those names, do not run them again.
-- `0013` (hardening): study/daily targets now return readable errors instead of raw constraint text, and the owner's private exam study-progress bar matches subjects case-insensitively ("physics" = "Physics").
+**Migrations** `0009_achievements_badges.sql`, `0010_exams_sharing.sql`, `0011_exam_hardening.sql` (run after `0008`).
+- `0011` (hardening): study/daily targets now return readable errors instead of raw constraint text, and the owner's private exam study-progress bar matches subjects case-insensitively ("physics" = "Physics").
 - **Room achievements** (50 / 100 / 500 / 1,000 collective hours): unlock automatically from study time recorded in the room, exactly once, with a notification to members and per-member contribution bars.
 - **Badges**: 18 milestone/streak/session/goal/social badges, awarded only by the server. Feature one on your profile; it shows next to your name in rooms and on leaderboards.
 - **Weekly recap** (`/recap`): totals, sessions, best day, top subjects, daily breakdown, goals, personal records, comparison with the previous week — computed in your timezone from real records.
 - **Exams** (`/exams`): countdown, progress, private targets, shared checklist. Visibility: only me / friends / selected groups. Group pages (`/groups/<id>`) have Activity (shared milestones + reactions), Exams and Members.
 - **Privacy**: sharing exposes only the exam (name, subject, date, description) or the badge + message. Progress, targets, goals and study time stay private; leaving a group removes what you shared into it.
 - **Notifications** (`/notifications`, bell badge, realtime toasts): room achievements, badges, shared exams/milestones, reactions, weekly recap, exam reminders (7 days, 24 hours, 3 hours). Reminders are generated when the app is open — there is no push while it is closed.
+- **Planner link:** exams are matched to planner subjects by name and count toward the Planner’s on-track check. They do not change the order of the schedule.
 
 ## Deploy (about 15 minutes)
 

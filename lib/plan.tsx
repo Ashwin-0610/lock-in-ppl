@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Card } from "@/components/ui";
+import { linkExams, relevantExams } from "@/lib/examLink";
 import { errMsg, rpc, useToast } from "@/lib/hooks";
+import type { ExamView } from "@/lib/types";
 import { addDays, applyTracked, blankPlan, ds, normalizePlan, type Plan, type TrackedRow } from "@/lib/timeplan";
 
 /** Free vs premium. The tier lives on the server (`user_entitlements`); clients can only read it. */
@@ -47,6 +49,14 @@ export function useTimePlan() {
     try { const v = await rpc<number>("save_time_plan", { p_doc: next, p_expected: state.version }); setState((s) => ({ ...s, plan: next, version: v })); if (okMsg) toast(okMsg); changed(); return true; }
     catch (e) { toast(errMsg(e), "err"); load(); return false; }
   }, [state.version, load, toast]);
-  const effective = useMemo(() => applyTracked(state.plan, state.tracked), [state.plan, state.tracked]);
-  return { ...state, effective, save, reload: load };
+  // Exams are optional extra context: if they fail to load, the planner still works without them.
+  const [exams, setExams] = useState<ExamView[]>([]);
+  useEffect(() => {
+    let on = true; const list = (p_scope: string) => rpc<ExamView[]>("list_exams", { p_scope, p_group: null, p_archived: false });
+    Promise.all([list("mine"), list("shared")]).then(([m, s]) => on && setExams(relevantExams(m, s))).catch(() => {});
+    return () => { on = false; };
+  }, []);
+  /** For scheduling and display only. Save and export from `plan`, never from this. */
+  const { plan: effective, unmatched: unmatchedExams } = useMemo(() => linkExams(applyTracked(state.plan, state.tracked), exams), [state.plan, state.tracked, exams]);
+  return { ...state, effective, unmatchedExams, save, reload: load };
 }

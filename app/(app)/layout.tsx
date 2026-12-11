@@ -19,15 +19,16 @@ import type { Profile } from "@/lib/types";
 
 const GROUPS = [
   { label: "Study", items: [
-    { href: "/dashboard", label: "Dashboard", icon: "home", main: true }, { href: "/study", label: "Study", icon: "timer", main: true },
-    { href: "/planner", label: "Planner", icon: "calendar" }, { href: "/flashcards", label: "Flashcards", icon: "cards" },
-    { href: "/notes", label: "Notes", icon: "note" }, { href: "/tests", label: "Tests", icon: "test" },
-    { href: "/timeline", label: "Timeline", icon: "list" }, { href: "/stats", label: "Statistics", icon: "chart" },
-    { href: "/recap", label: "Weekly recap", icon: "chart" }, { href: "/exams", label: "Exams", icon: "calendar" } ] },
+    { href: "/dashboard", label: "Dashboard", icon: "home", main: true }, { href: "/study", label: "Study", icon: "timer", main: true } ] },
+  { label: "Prepare", items: [
+    { href: "/planner", label: "Planner", icon: "calendar" }, { href: "/exams", label: "Exams", icon: "flag" },
+    { href: "/flashcards", label: "Flashcards", icon: "cards" }, { href: "/notes", label: "Notes", icon: "note" }, { href: "/tests", label: "Tests", icon: "test" } ] },
+  { label: "Progress", items: [
+    { href: "/timeline", label: "Timeline", icon: "list" }, { href: "/stats", label: "Statistics", icon: "chart" }, { href: "/recap", label: "Weekly recap", icon: "recap" } ] },
   { label: "Together", items: [
     { href: "/rooms", label: "Rooms", icon: "room", main: true }, { href: "/messages", label: "Messages", icon: "chat", main: true },
     { href: "/leaderboard", label: "Leaderboard", icon: "trophy" }, { href: "/friends", label: "Friends", icon: "friend" }, { href: "/groups", label: "Groups", icon: "users" } ] },
-  { label: "You", items: [{ href: "/notifications", label: "Notifications", icon: "bell" }, { href: "/profile", label: "Profile", icon: "friend" }, { href: "/settings", label: "Settings", icon: "gear" }] },
+  { label: "You", items: [{ href: "/notifications", label: "Notifications", icon: "bell" }, { href: "/profile", label: "Profile", icon: "user" }, { href: "/settings", label: "Settings", icon: "gear" }] },
 ];
 const ALL = GROUPS.flatMap((g) => g.items); type Item = (typeof ALL)[number];
 
